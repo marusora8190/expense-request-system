@@ -278,6 +278,8 @@
   /* ④支出申請管理で「完了」になった申請の印（2026-11-28〜）。完了でない行も同じ幅をあけてボタンの位置をそろえる */
   .done-work{display:inline-flex;align-items:center;padding:3px 8px;border-radius:5px;font-size:12px;font-weight:700;color:#2f6b3f;background:#e4f1e6;border:1px solid #b9dcc0;line-height:1.6;flex:0 0 auto;}
   .done-work.is-empty{visibility:hidden;}
+  /* 「支払完了」「支払中」「（空き）」をどの行も同じ幅・文字は真ん中にして、ボタンの位置をそろえる（2026-12-01〜） */
+  .done-work{width:5.8em;justify-content:center;box-sizing:border-box;}
   .done-work.is-paying{color:#8a5a00;background:#fdf1dc;border-color:#ecd3a3;}
   /* ボタンの列の幅を測るときだけ、ボタンを縮めずに並べる（2026-11-28〜） */
   #list-body.measuring .row-actions{width:max-content;}
