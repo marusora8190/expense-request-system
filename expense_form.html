@@ -1028,7 +1028,7 @@
             <li>容量の目安（2026年8月31日時点）：データベースは上限500MBに対し約12MB（②〜⑥の合計）、ファイル置き場は上限1GBに対し約9.4MB。当分は余裕があります。</li>
             <li>申請の「編集」画面では、右側に印刷の画面（見本）を並べて出します（2026年11月10日〜）。入力欄を直すと、保存する前でもすぐ映ります。右の「印刷」「PDFダウンロード」は、今の入力欄の内容でいつもの印刷の画面を開いて行います（保存はしません）。新規申請のときは出しません。編集画面の上の「📄 印刷の画面を隠す／出す」で切り替えられ、どちらにしたかはそのパソコンのブラウザー（localStorage の expense-edit-preview-off）に覚えます。</li>
             <li>「編集」を開いたあとに「新規申請」タブを押すと、入力欄を空にして新しい申請の画面にします（2026年11月27日〜。前に編集した申請の内容は残りません）。新しい申請を入力している途中で一覧などを見て戻ったときは、入力内容をそのまま残します。</li>
-            <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④と同じく、支払いの記録があって残金が0円以下か、「支払いを完了として扱う」にチェックがあるときに出ます。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
+            <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
         </div>
@@ -1292,7 +1292,7 @@ async function sb(path, opts={}){
 // Supabase は1回の読み込みで最大1000件までしか返さないため、
 // 全件が必要な読み込みは、1000件ずつ区切って最後まで読み込む。
 // 区切りの順番が毎回同じになるよう、並び順に id を加えてから取得する。
-// id の欄が無い表(payment_overrides)は、3つ目に「重複しない欄の並び順」を渡す（2026-11-28〜。④と同じ形）。
+// id の欄が無い表(ledger_marks など)は、3つ目に「重複しない欄の並び順」を渡す（2026-11-28〜。④と同じ形）。
 async function sbAll(path, pageSize = 1000, keyOrder = 'id.asc'){
   let p = path.replace(/&limit=\d+/, '');
   const m = p.match(/[?&]order=([^&]*)/);
@@ -1858,31 +1858,39 @@ async function loadList(){
   }
 }
 
-// ④支出申請管理で「完了」になった申請（2026-11-28〜）
-// ④と同じ決め方：支払いの記録があって残金が0円以下、または「支払いを完了として扱う」にチェックがある。
+// ④支出申請管理で「完了」になった申請（2026-11-28〜。2026-12-01〜 決め方を変更）
+// ④と同じ決め方：④の「支払詳細」で「済」チェックが付いているものだけ。
+// いちばん新しい年度（支払日の年度・予算年度。「済」が無ければ今年度まで繰り越す）の「済」で決める。
 // 読み込めなかったときは表示しないだけで、一覧はふつうに出す。
 var COMPLETED_IDS = new Set();   // 一覧より先に描くことがあっても困らないよう var にする
 async function loadPaymentState(){
   try{
-    const [pays, ovrs] = await Promise.all([
-      sbAll('payments?select=expense_request_id,amount'),
-      sbAll('payment_overrides?select=expense_request_id,is_completed&is_completed=is.true', 1000, 'expense_request_id.asc')
+    const [pays, marks] = await Promise.all([
+      sbAll('payments?select=id,expense_request_id,payment_date'),
+      sbAll('ledger_marks?select=expense_request_id,fiscal_year,is_marked&is_marked=is.true', 1000, 'expense_request_id.asc,fiscal_year.asc')
     ]);
-    const paid = {};   // 申請id → 支払合計
-    pays.forEach(p => { paid[p.expense_request_id] = (paid[p.expense_request_id] || 0) + Number(p.amount || 0); });
-    return { paid, manual: new Set(ovrs.map(o => o.expense_request_id)) };
+    const years = {};  // 申請id → 支払日の年度の一覧
+    pays.forEach(p => {
+      const y = fiscalYear(p.payment_date);
+      if(y !== null) (years[p.expense_request_id] ||= []).push(y);
+    });
+    return { years, marked: new Set(marks.map(m => `${m.expense_request_id}_${m.fiscal_year}`)) };
   }catch(e){
     console.warn('④の完了の状態を読み込めませんでした', e);
-    return { paid:{}, manual:new Set() };
+    return { years:{}, marked:new Set() };
   }
 }
 function completedIdsOf(rows, state){
   const ids = new Set();
+  const currentFy = fiscalYear(todayJST());
   (rows || []).forEach(r => {
-    if(state.manual.has(r.id)
-       || (Object.prototype.hasOwnProperty.call(state.paid, r.id) && Number(r.total_cost || 0) - state.paid[r.id] <= 0)){
-      ids.add(r.id);
-    }
+    const ys = (state.years[r.id] || []).slice();
+    if(r.budget_year) ys.push(Number(r.budget_year));
+    if(!ys.length) return;
+    // ④の繰り越しと同じ：いちばん新しい年度から、「済」が無ければ今年度まで進める
+    let y = Math.max(...ys);
+    while(y < currentFy && !state.marked.has(`${r.id}_${y}`)) y += 1;
+    if(state.marked.has(`${r.id}_${y}`)) ids.add(r.id);
   });
   return ids;
 }
