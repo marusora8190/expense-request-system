@@ -278,6 +278,7 @@
   /* ④支出申請管理で「完了」になった申請の印（2026-11-28〜）。完了でない行も同じ幅をあけてボタンの位置をそろえる */
   .done-work{display:inline-flex;align-items:center;padding:3px 8px;border-radius:5px;font-size:12px;font-weight:700;color:#2f6b3f;background:#e4f1e6;border:1px solid #b9dcc0;line-height:1.6;flex:0 0 auto;}
   .done-work.is-empty{visibility:hidden;}
+  .done-work.is-paying{color:#8a5a00;background:#fdf1dc;border-color:#ecd3a3;}
   /* ボタンの列の幅を測るときだけ、ボタンを縮めずに並べる（2026-11-28〜） */
   #list-body.measuring .row-actions{width:max-content;}
   .icon-btn.dl{background:#e9e2d0;color:var(--text);}
@@ -1028,7 +1029,7 @@
             <li>容量の目安（2026年8月31日時点）：データベースは上限500MBに対し約12MB（②〜⑥の合計）、ファイル置き場は上限1GBに対し約9.4MB。当分は余裕があります。</li>
             <li>申請の「編集」画面では、右側に印刷の画面（見本）を並べて出します（2026年11月10日〜）。入力欄を直すと、保存する前でもすぐ映ります。右の「印刷」「PDFダウンロード」は、今の入力欄の内容でいつもの印刷の画面を開いて行います（保存はしません）。新規申請のときは出しません。編集画面の上の「📄 印刷の画面を隠す／出す」で切り替えられ、どちらにしたかはそのパソコンのブラウザー（localStorage の expense-edit-preview-off）に覚えます。</li>
             <li>「編集」を開いたあとに「新規申請」タブを押すと、入力欄を空にして新しい申請の画面にします（2026年11月27日〜。前に編集した申請の内容は残りません）。新しい申請を入力している途中で一覧などを見て戻ったときは、入力内容をそのまま残します。</li>
-            <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
+            <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。支払いの記録はあるが、まだ「済」が付いていない申請には、だいだい色の「支払中」が出ます（2026年12月1日〜。④の一覧の「支払い中」と同じ）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
         </div>
@@ -1849,6 +1850,7 @@ async function loadList(){
     ]);
     cachedList = rows;
     COMPLETED_IDS = completedIdsOf(rows, payState);
+    PAYING_IDS = new Set((rows || []).filter(r => !COMPLETED_IDS.has(r.id) && (payState.paid[r.id] || 0) > 0).map(r => r.id));
     populateYearFilter();
     renderList();
     prepareStampedPdfsInBackground(); // スタンプ済みPDFが無い申請の分を裏で作っておく
@@ -1863,21 +1865,25 @@ async function loadList(){
 // いちばん新しい年度（支払日の年度・予算年度。「済」が無ければ今年度まで繰り越す）の「済」で決める。
 // 読み込めなかったときは表示しないだけで、一覧はふつうに出す。
 var COMPLETED_IDS = new Set();   // 一覧より先に描くことがあっても困らないよう var にする
+// 支払中（2026-12-01〜）：④の一覧の「支払い中」と同じ。支払いの記録（合計が0円より多い）があって、まだ完了でないもの。
+var PAYING_IDS = new Set();
 async function loadPaymentState(){
   try{
     const [pays, marks] = await Promise.all([
-      sbAll('payments?select=id,expense_request_id,payment_date'),
+      sbAll('payments?select=id,expense_request_id,payment_date,amount'),
       sbAll('ledger_marks?select=expense_request_id,fiscal_year,is_marked&is_marked=is.true', 1000, 'expense_request_id.asc,fiscal_year.asc')
     ]);
     const years = {};  // 申請id → 支払日の年度の一覧
+    const paid = {};   // 申請id → 支払合計
     pays.forEach(p => {
+      paid[p.expense_request_id] = (paid[p.expense_request_id] || 0) + Number(p.amount || 0);
       const y = fiscalYear(p.payment_date);
       if(y !== null) (years[p.expense_request_id] ||= []).push(y);
     });
-    return { years, marked: new Set(marks.map(m => `${m.expense_request_id}_${m.fiscal_year}`)) };
+    return { years, paid, marked: new Set(marks.map(m => `${m.expense_request_id}_${m.fiscal_year}`)) };
   }catch(e){
     console.warn('④の完了の状態を読み込めませんでした', e);
-    return { years:{}, marked:new Set() };
+    return { years:{}, paid:{}, marked:new Set() };
   }
 }
 function completedIdsOf(rows, state){
@@ -2082,7 +2088,11 @@ function renderList(){
               : `<button class="icon-btn pdf pdf-none" onclick="copyPdfNo('${escapeHtml(r.pdf_no||'')}')" title="添付の見積書・明細書PDF未添付。PDF No.: ${escapeHtml(r.pdf_no||'—')}（クリックで番号をコピー）">file</button>`
             }
             <button class="icon-btn pdf-row-reload" onclick="triggerRowPdfReplace('${r.id}')" title="同じ名前のファイルを選び直したい時は、こちらを押してから選択し直してください">🔄</button>
-            <span class="done-work${COMPLETED_IDS.has(r.id) ? '' : ' is-empty'}" title="${COMPLETED_IDS.has(r.id) ? '④支出申請管理で「完了」になっている工事です' : ''}">支払完了</span>
+            ${COMPLETED_IDS.has(r.id)
+              ? `<span class="done-work" title="④支出申請管理で「完了」になっている工事です">支払完了</span>`
+              : PAYING_IDS.has(r.id)
+                ? `<span class="done-work is-paying" title="④支出申請管理で支払いの記録があり、まだ「済」が付いていない工事です">支払中</span>`
+                : `<span class="done-work is-empty">支払完了</span>`}
           </div>
         </td>
       </tr>
