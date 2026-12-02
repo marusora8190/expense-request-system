@@ -280,6 +280,20 @@
   .done-work.is-empty{visibility:hidden;}
   /* 「支払完了」「支払中」「（空き）」をどの行も同じ幅・文字は真ん中にして、ボタンの位置をそろえる（2026-12-01〜） */
   .done-work{width:5.8em;justify-content:center;box-sizing:border-box;}
+  /* 押すと支払いの詳細を出す（2026-12-02〜） */
+  button.done-work{font-family:inherit;cursor:pointer;}
+  button.done-work:hover{filter:brightness(.95);text-decoration:underline;}
+  #pay-detail-overlay .modal-box{max-width:560px;max-height:85vh;overflow:auto;}
+  .pay-detail-sum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:10px 0 14px;}
+  .pay-detail-sum div{background:#f7f3ea;border-radius:8px;padding:8px 10px;}
+  .pay-detail-sum .lbl{font-size:12px;color:var(--muted);}
+  .pay-detail-sum .val{font-size:15px;font-weight:700;text-align:right;}
+  .pay-detail-table{width:100%;border-collapse:collapse;font-size:13px;}
+  .pay-detail-table th,.pay-detail-table td{border-bottom:1px solid var(--line);padding:6px 8px;text-align:left;}
+  .pay-detail-table th{background:#f7f3ea;font-weight:600;font-size:13px;}
+  .pay-detail-table td.amt,.pay-detail-table th.amt{text-align:right;white-space:nowrap;}
+  .pay-detail-table tfoot td{font-weight:700;border-bottom:none;}
+  .pay-detail-status{font-size:13px;margin:0 0 4px;}
   .done-work.is-paying{color:#8a5a00;background:#fdf1dc;border-color:#ecd3a3;}
   /* ボタンの列の幅を測るときだけ、ボタンを縮めずに並べる（2026-11-28〜） */
   #list-body.measuring .row-actions{width:max-content;}
@@ -1031,7 +1045,7 @@
             <li>容量の目安（2026年8月31日時点）：データベースは上限500MBに対し約12MB（②〜⑥の合計）、ファイル置き場は上限1GBに対し約9.4MB。当分は余裕があります。</li>
             <li>申請の「編集」画面では、右側に印刷の画面（見本）を並べて出します（2026年11月10日〜）。入力欄を直すと、保存する前でもすぐ映ります。右の「印刷」「PDFダウンロード」は、今の入力欄の内容でいつもの印刷の画面を開いて行います（保存はしません）。新規申請のときは出しません。編集画面の上の「📄 印刷の画面を隠す／出す」で切り替えられ、どちらにしたかはそのパソコンのブラウザー（localStorage の expense-edit-preview-off）に覚えます。</li>
             <li>「編集」を開いたあとに「新規申請」タブを押すと、入力欄を空にして新しい申請の画面にします（2026年11月27日〜。前に編集した申請の内容は残りません）。新しい申請を入力している途中で一覧などを見て戻ったときは、入力内容をそのまま残します。</li>
-            <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。支払いの記録はあるが、まだ「済」が付いていない申請には、だいだい色の「支払中」が出ます（2026年12月1日〜。④の一覧の「支払い中」と同じ）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
+            <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。支払いの記録はあるが、まだ「済」が付いていない申請には、だいだい色の「支払中」が出ます（2026年12月1日〜。④の一覧の「支払い中」と同じ）。「支払完了」「支払中」を押すと、その申請の支払いの記録（支払日・金額・備考、支払合計・残金）をポップアップで見られます（2026年12月2日〜。見るだけで、直すのは④で行います）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
         </div>
@@ -1070,6 +1084,17 @@
     <div class="modal-actions">
       <button class="btn-secondary" onclick="closeAddTabModal()">キャンセル</button>
       <button class="btn-primary" onclick="submitAddTab()">追加する</button>
+    </div>
+  </div>
+</div>
+
+<!-- 支払いの詳細（一覧の「支払完了」「支払中」を押したとき。2026-12-02〜） -->
+<div id="pay-detail-overlay" class="modal-overlay" onclick="if(event.target===this) closePayDetail()">
+  <div class="modal-box">
+    <h3 id="pay-detail-title">支払いの詳細</h3>
+    <div id="pay-detail-body"></div>
+    <div class="modal-actions">
+      <button class="btn-secondary" onclick="closePayDetail()">閉じる</button>
     </div>
   </div>
 </div>
@@ -1853,6 +1878,7 @@ async function loadList(){
     cachedList = rows;
     COMPLETED_IDS = completedIdsOf(rows, payState);
     PAYING_IDS = new Set((rows || []).filter(r => !COMPLETED_IDS.has(r.id) && (payState.paid[r.id] || 0) > 0).map(r => r.id));
+    PAY_DETAIL = { list: payState.list || {}, marked: payState.marked || new Set() };
     populateYearFilter();
     renderList();
     prepareStampedPdfsInBackground(); // スタンプ済みPDFが無い申請の分を裏で作っておく
@@ -1869,23 +1895,26 @@ async function loadList(){
 var COMPLETED_IDS = new Set();   // 一覧より先に描くことがあっても困らないよう var にする
 // 支払中（2026-12-01〜）：④の一覧の「支払い中」と同じ。支払いの記録（合計が0円より多い）があって、まだ完了でないもの。
 var PAYING_IDS = new Set();
+var PAY_DETAIL = { list:{}, marked:new Set() };   // 詳細のポップアップ用：申請id → 支払いの一覧、「済」の年度
 async function loadPaymentState(){
   try{
     const [pays, marks] = await Promise.all([
-      sbAll('payments?select=id,expense_request_id,payment_date,amount'),
+      sbAll('payments?select=id,expense_request_id,payment_date,amount,note'),
       sbAll('ledger_marks?select=expense_request_id,fiscal_year,is_marked&is_marked=is.true', 1000, 'expense_request_id.asc,fiscal_year.asc')
     ]);
     const years = {};  // 申請id → 支払日の年度の一覧
     const paid = {};   // 申請id → 支払合計
+    const list = {};   // 申請id → 支払いの一覧（詳細のポップアップ用）
     pays.forEach(p => {
+      (list[p.expense_request_id] ||= []).push(p);
       paid[p.expense_request_id] = (paid[p.expense_request_id] || 0) + Number(p.amount || 0);
       const y = fiscalYear(p.payment_date);
       if(y !== null) (years[p.expense_request_id] ||= []).push(y);
     });
-    return { years, paid, marked: new Set(marks.map(m => `${m.expense_request_id}_${m.fiscal_year}`)) };
+    return { years, paid, list, marked: new Set(marks.map(m => `${m.expense_request_id}_${m.fiscal_year}`)) };
   }catch(e){
     console.warn('④の完了の状態を読み込めませんでした', e);
-    return { years:{}, paid:{}, marked:new Set() };
+    return { years:{}, paid:{}, list:{}, marked:new Set() };
   }
 }
 function completedIdsOf(rows, state){
@@ -1901,6 +1930,43 @@ function completedIdsOf(rows, state){
     if(state.marked.has(`${r.id}_${y}`)) ids.add(r.id);
   });
   return ids;
+}
+
+// 一覧の「支払完了」「支払中」を押したとき、④の支払いの記録をポップアップで見せる（2026-12-02〜。見るだけ）
+function openPayDetail(id){
+  const r = (cachedList || []).find(x => String(x.id) === String(id));
+  if(!r) return;
+  const pays = (PAY_DETAIL.list[id] || []).slice().sort((a,b) => (a.payment_date||'').localeCompare(b.payment_date||''));
+  const total = Number(r.total_cost || 0);
+  const paid = pays.reduce((s,p) => s + Number(p.amount || 0), 0);
+  const remain = total - paid;
+  const done = COMPLETED_IDS.has(r.id);
+  const doneYears = [...PAY_DETAIL.marked].filter(k => k.startsWith(r.id + '_')).map(k => Number(k.slice(String(r.id).length + 1))).sort((a,b)=>a-b);
+  const yen = v => '¥' + Number(v || 0).toLocaleString();
+  document.getElementById('pay-detail-title').textContent = r.subject ? String(r.subject).replace(/\n/g,' ') : '（主題未入力）';
+  const statusHtml = done
+    ? `<span class="done-work" style="cursor:default">支払完了</span>　④の「支払詳細」で「済」：${doneYears.map(y => escapeHtml(toReiwaYearLabel(y) + '年度')).join('・')}`
+    : `<span class="done-work is-paying" style="cursor:default">支払中</span>　④の「支払詳細」で、まだ「済」が付いていません`;
+  const rowsHtml = pays.length
+    ? pays.map(p => `<tr><td>${escapeHtml(fmtEraShort(p.payment_date))}</td><td class="amt">${yen(p.amount)}</td><td>${escapeHtml(p.note || '')}</td></tr>`).join('')
+    : '<tr><td colspan="3" style="color:var(--muted)">支払いの記録はありません</td></tr>';
+  document.getElementById('pay-detail-body').innerHTML = `
+    <p class="pay-detail-status">${statusHtml}</p>
+    <div class="pay-detail-sum">
+      <div><div class="lbl">予想経費</div><div class="val">${yen(total)}</div></div>
+      <div><div class="lbl">支払合計</div><div class="val">${yen(paid)}</div></div>
+      <div><div class="lbl">残金</div><div class="val"${remain < 0 ? ' style="color:#b3402f"' : ''}>${yen(remain)}</div></div>
+    </div>
+    <table class="pay-detail-table">
+      <thead><tr><th>支払日</th><th class="amt">金額</th><th>備考</th></tr></thead>
+      <tbody>${rowsHtml}</tbody>
+      <tfoot><tr><td>合計（${pays.length}件）</td><td class="amt">${yen(paid)}</td><td></td></tr></tfoot>
+    </table>
+    <p class="modal-desc" style="margin:12px 0 0">支払いの記録を直すときは、④支出申請管理の「支払いを記録」で行ってください。</p>`;
+  document.getElementById('pay-detail-overlay').classList.add('show');
+}
+function closePayDetail(){
+  document.getElementById('pay-detail-overlay').classList.remove('show');
 }
 
 // 検索欄の下に「「〇〇」で絞り込み中（△件）」と表示し、何で絞り込んでいるか分かるようにする
@@ -2091,9 +2157,9 @@ function renderList(){
             }
             <button class="icon-btn pdf-row-reload" onclick="triggerRowPdfReplace('${r.id}')" title="同じ名前のファイルを選び直したい時は、こちらを押してから選択し直してください">🔄</button>
             ${COMPLETED_IDS.has(r.id)
-              ? `<span class="done-work" title="④支出申請管理で「完了」になっている工事です">支払完了</span>`
+              ? `<button type="button" class="done-work" onclick="openPayDetail('${r.id}')" title="④支出申請管理で「完了」になっている工事です（押すと支払いの詳細を出します）">支払完了</button>`
               : PAYING_IDS.has(r.id)
-                ? `<span class="done-work is-paying" title="④支出申請管理で支払いの記録があり、まだ「済」が付いていない工事です">支払中</span>`
+                ? `<button type="button" class="done-work is-paying" onclick="openPayDetail('${r.id}')" title="④支出申請管理で支払いの記録があり、まだ「済」が付いていない工事です（押すと支払いの詳細を出します）">支払中</button>`
                 : `<span class="done-work is-empty">支払完了</span>`}
           </div>
         </td>
