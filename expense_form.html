@@ -297,6 +297,11 @@
   .done-work.is-paying{color:#8a5a00;background:#fdf1dc;border-color:#ecd3a3;}
   /* ボタンの列の幅を測るときだけ、ボタンを縮めずに並べる（2026-11-28〜） */
   #list-body.measuring .row-actions{width:max-content;}
+  /* 一覧の各行の高さを最小にする（2026-12-03〜）：上下の余白を詰める。左右の幅はそのまま */
+  #list-body td{padding-top:0;padding-bottom:0;line-height:1.2;}
+  #list-body td.empty,#list-body td.loading{padding-top:40px;padding-bottom:40px;}
+  #list-body .row-actions .icon-btn{padding-top:0;padding-bottom:0;line-height:1.35;}
+  #list-body .row-actions .done-work{padding-top:0;padding-bottom:0;line-height:1.35;}
   .icon-btn.dl{background:#e9e2d0;color:var(--text);}
   .icon-btn.dl:hover{background:#ddd2b3;}
   .icon-btn.del:hover{background:#f4d9d5;}
@@ -1046,6 +1051,7 @@
             <li>申請の「編集」画面では、右側に印刷の画面（見本）を並べて出します（2026年11月10日〜）。入力欄を直すと、保存する前でもすぐ映ります。右の「印刷」「PDFダウンロード」は、今の入力欄の内容でいつもの印刷の画面を開いて行います（保存はしません）。新規申請のときは出しません。編集画面の上の「📄 印刷の画面を隠す／出す」で切り替えられ、どちらにしたかはそのパソコンのブラウザー（localStorage の expense-edit-preview-off）に覚えます。</li>
             <li>「編集」を開いたあとに「新規申請」タブを押すと、入力欄を空にして新しい申請の画面にします（2026年11月27日〜。前に編集した申請の内容は残りません）。新しい申請を入力している途中で一覧などを見て戻ったときは、入力内容をそのまま残します。</li>
             <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。支払いの記録はあるが、まだ「済」が付いていない申請には、だいだい色の「支払中」が出ます（2026年12月1日〜。④の一覧の「支払い中」と同じ）。「支払完了」「支払中」を押すと、その申請の支払いの記録（支払日・金額・備考、支払合計・残金）をポップアップで見られます（2026年12月2日〜。見るだけで、直すのは④で行います）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
+            <li>一覧の「科目」は、本部営繕費を「本」、教庁営繕費を「教」と1文字で出します。一覧の各行は、上下の余白を詰めて高さをできるだけ低くしています（2026年12月3日〜。Excelの書き出しはこれまでどおり）。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
         </div>
@@ -2497,8 +2503,8 @@ function formatAssigneeName(name){
 function categoryShortLabel(budgetCategory){
   if(!budgetCategory) return '—';
   const first = budgetCategory.charAt(0);
-  if(first === '本') return '本部';
-  if(first === '教') return '教庁';
+  if(first === '本') return '本';
+  if(first === '教') return '教';
   return escapeHtml(first);
 }
 
