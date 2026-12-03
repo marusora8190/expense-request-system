@@ -2453,20 +2453,13 @@ function dismissReloadNotice(){
 
 // お知らせ帯のボタン: キャッシュを使わず、最新のファイルを取得し直す(Ctrl+Shift+Rと同じ効果)
 function hardReloadPage(){
-  try{ sessionStorage.setItem('reloadNoticeDismissed', '1'); }catch(e){}
   const url = new URL(window.location.href);
   url.searchParams.set('_r', Date.now());
   window.location.replace(url.toString());
 }
-try{
-  const navEntries = performance.getEntriesByType && performance.getEntriesByType('navigation');
-  const isReload = (navEntries && navEntries[0] && navEntries[0].type === 'reload')
-    || (performance.navigation && performance.navigation.type === 1);
-  if(isReload || sessionStorage.getItem('reloadNoticeDismissed') === '1'){
-    document.getElementById('reload-notice').style.display = 'none';
-    try{ sessionStorage.setItem('reloadNoticeDismissed', '1'); }catch(e){}
-  }
-}catch(e){}
+// 「🔄 Update」ボタンはいつも出しておく（2026年12月3日〜）。
+// 以前は読み込み直したあとに隠していたが、③と同じ記録を使っていたため、
+// ③で「Update」を押してから④を開くとボタンが消え、古い画面のまま直せなくなっていた。
 
 // 見出し・タブ部分をまとめて隠す/表示する(このタブを開いている間だけ記憶)
 function toggleTopControls(){
