@@ -297,10 +297,10 @@
   .done-work.is-paying{color:#8a5a00;background:#fdf1dc;border-color:#ecd3a3;}
   /* ボタンの列の幅を測るときだけ、ボタンを縮めずに並べる（2026-11-28〜） */
   #list-body.measuring .row-actions{width:max-content;}
-  /* 上のタブの並びと、一覧の上の検索欄の並びのボタンの高さを最小にする（2026-12-03〜）：上下の余白をなくす。左右の幅はそのまま */
-  .tabs .tab, .tabs .tab-label-btn, .tabs .reload-notice .rn-reload{padding-top:0;padding-bottom:0;line-height:1.2;}
-  .list-toolbar .list-print-btn, .list-toolbar .list-sel-clear, .list-toolbar .dept-filter-btn, .list-toolbar #year-filter, .list-toolbar #search-box{padding-top:0;padding-bottom:0;line-height:1.2;}
-  .list-toolbar .search-clear-btn{height:15px;}
+  /* 上のタブの並びと、一覧の上の検索欄の並びのボタンの高さを、下の一覧の1行の高さ（約27px）にそろえる（2026-12-03〜）。左右の幅はそのまま */
+  .tabs .tab, .tabs .reload-notice .rn-reload{height:27px;box-sizing:border-box;padding-top:0;padding-bottom:0;line-height:1.2;}
+  .tabs .tab-label-btn{padding-top:0;padding-bottom:0;line-height:1.2;}
+  .list-toolbar .list-print-btn, .list-toolbar .list-sel-clear, .list-toolbar .dept-filter-btn, .list-toolbar #year-filter, .list-toolbar #search-box{height:27px;box-sizing:border-box;padding-top:0;padding-bottom:0;line-height:1.2;}
   /* 一覧の各行の高さを低くする（2026-12-03〜）：上下の余白を少なめにする。左右の幅はそのまま */
   #list-body td{padding-top:4px;padding-bottom:4px;line-height:1.2;}
   #list-body td.empty,#list-body td.loading{padding-top:40px;padding-bottom:40px;}
@@ -1056,7 +1056,7 @@
             <li>「編集」を開いたあとに「新規申請」タブを押すと、入力欄を空にして新しい申請の画面にします（2026年11月27日〜。前に編集した申請の内容は残りません）。新しい申請を入力している途中で一覧などを見て戻ったときは、入力内容をそのまま残します。</li>
             <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。支払いの記録はあるが、まだ「済」が付いていない申請には、だいだい色の「支払中」が出ます（2026年12月1日〜。④の一覧の「支払い中」と同じ）。「支払完了」「支払中」を押すと、その申請の支払いの記録（支払日・金額・備考、支払合計・残金）をポップアップで見られます（2026年12月2日〜。見るだけで、直すのは④で行います）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
             <li>一覧の「科目」は、本部営繕費を「本」、教庁営繕費を「教」と1文字で出します。一覧の各行と、右端のボタン（編集・印刷・file・🔄・支払完了）は、上下の余白を少なめにして高さを低くしています（2026年12月3日〜。Excelの書き出しはこれまでどおり）。</li>
-            <li>上のタブの並び（新規申請・申請一覧・印刷・支出申請管理・使い方・設定・🔄 Update・管理者用タブ・＋ タブ増設）と、一覧の上の検索欄・年度・部署で絞り込み・選択を外す・📊 Excelで書出す は、上下の余白をなくして高さをいちばん低くしています（2026年12月3日〜）。</li>
+            <li>上のタブの並び（新規申請・申請一覧・印刷・支出申請管理・使い方・設定・🔄 Update・管理者用タブ・＋ タブ増設）と、一覧の上の検索欄・年度・部署で絞り込み・選択を外す・📊 Excelで書出す は、高さを下の一覧の1行と同じくらい（約27px）にそろえています（2026年12月3日〜）。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
         </div>
