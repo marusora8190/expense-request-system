@@ -222,6 +222,8 @@
     font-size:15px;cursor:pointer;color:var(--text);font-weight:700;
   }
   .category-tab-nav button.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  /* 科目のボタンは見出しの「支出申請管理」と説明文のあいだに置く（2026年12月3日〜） */
+  .app-header .category-tab-nav{margin:0 4px;}
 
   .tab-nav{display:flex;gap:6px;margin-bottom:18px;border-bottom:2px solid var(--line);flex-wrap:wrap;}
   .tab-nav button{
@@ -460,6 +462,10 @@
 <div class="app">
   <div class="app-header">
     <h1><span>支出</span>申請管理</h1>
+    <div class="category-tab-nav" id="tabs-bar">
+      <button type="button" class="active" data-category="本部" onclick="setCategoryFilter('本部')">✓ 本部営繕費</button>
+      <button type="button" data-category="教庁" onclick="setCategoryFilter('教庁')">教庁営繕費</button>
+    </div>
     <p>予想経費申請書システムと連携し、工事ごとの支払い状況をまとめて管理します</p>
     <div class="reload-notice" id="reload-notice">
       <button type="button" class="rn-reload" onclick="hardReloadPage()">🔄 Update</button>
@@ -467,10 +473,6 @@
   </div>
 
   <div id="top-controls">
-    <div class="category-tab-nav" id="tabs-bar">
-      <button type="button" class="active" data-category="本部" onclick="setCategoryFilter('本部')">✓ 本部営繕費</button>
-      <button type="button" data-category="教庁" onclick="setCategoryFilter('教庁')">教庁営繕費</button>
-    </div>
 
     <div class="tab-nav">
       <button type="button" class="active" data-tab="list" onclick="switchTab('list')">一覧</button>
