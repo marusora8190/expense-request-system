@@ -456,12 +456,14 @@
   .settings-file-name{font-weight:600;word-break:break-all;}
   .settings-file details summary{cursor:pointer;font-size:12.5px;color:var(--muted);margin-top:6px;}
   .settings-file pre{white-space:pre-wrap;word-break:break-word;max-height:420px;overflow:auto;background:#fff;border:1px solid var(--line);border-radius:6px;padding:10px 12px;font-size:12.5px;line-height:1.6;margin:6px 0 0;font-family:inherit;}
-  /* 上のタブと一覧の検索欄の並びのボタンの高さを27pxにそろえる（2026年12月3日〜） */
+  /* 上のタブと一覧の検索欄の並びのボタンの高さを27pxにそろえる（2026年12月3日〜）。支払詳細の上の並びも27px（2026年12月5日〜） */
   .category-tab-nav button,
   .tab-nav button, .tab-nav .help-tab-btn, .tab-nav .box-tab-btn, .tab-nav .settings-tab-btn,
   #dept-tabs-container button,
   #tab-list .toolbar .status-filter button, #tab-list .toolbar .btn-print, #tab-list .toolbar .collapse-toggle-btn,
-  #tab-list .toolbar .search-wrap input, #tab-list .toolbar select.year-filter{
+  #tab-list .toolbar .search-wrap input, #tab-list .toolbar select.year-filter,
+  #tab-ledger .ledger-toolbar select, #tab-ledger .ledger-mark-filter button, #tab-ledger .ledger-toolbar .scroll-btn,
+  #tab-ledger .ledger-toolbar .year-close-btn, #tab-ledger .ledger-toolbar .year-closed-badge, #tab-ledger .ledger-toolbar .collapse-toggle-btn{
     height:27px;padding-top:0;padding-bottom:0;box-sizing:border-box;line-height:1;
   }
 </style>
