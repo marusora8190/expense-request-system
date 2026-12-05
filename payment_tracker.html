@@ -113,6 +113,14 @@
     font-size:13px;cursor:pointer;color:var(--text);
   }
   .status-filter button.active{background:var(--ink);color:#fff;border-color:var(--ink);}
+  /* 支払詳細の「済」の絞り込み（2026年12月5日〜）。一覧の status-filter とは別の名前にしている */
+  .ledger-mark-filter{display:flex;gap:6px;align-items:center;}
+  .ledger-mark-filter .lmf-label{font-size:13px;color:var(--muted);}
+  .ledger-mark-filter button{
+    border:1px solid #d8d1c2;background:var(--panel);border-radius:20px;padding:7px 14px;
+    font-size:13px;cursor:pointer;color:var(--text);font-family:inherit;
+  }
+  .ledger-mark-filter button.active{background:var(--ink);color:#fff;border-color:var(--ink);}
 
   .table-scroll{overflow-x:auto;overflow-y:auto;max-height:70vh;background:var(--panel);border-radius:12px;border:1px solid var(--line);}
   body.controls-hidden .table-scroll{max-height:90vh;}
@@ -651,11 +659,12 @@
       <p>年度ごとに、工事1件＝1行として、月別の支払額を入力・確認できるタブです。画面の一番左の「済・No.・会計承認・工事名称・予想経費」の5列は、横にスクロールしても常に見えるように固定されています。</p>
       <ul>
         <li><b>済チェック</b>:その工事についてその年度分の処理が終わったら、確認の意味でチェックを入れます。</li>
+        <li><b>済の絞り込み</b>:年度の右の「済：全部／済あり／済なし」で、「済」チェックが付いている工事だけ、付いていない工事だけを表示できます。「済なし」を表示中にチェックを付けると、その工事はすぐに表から消えます(「全部」に戻すと見えます)。</li>
         <li><b>月別支払分の入力欄</b>:その月に支払った金額を直接入力できます。入力すると自動的に保存されます。</li>
         <li><b>3月末支払分</b>:年度末(3/31)に発生した支払いを別枠で入力できます。</li>
         <li><b>残額</b>:予想経費から、これまでの支払い合計を差し引いた金額です。マイナス(赤字)の場合は、予想経費を超えて支払っていることを示します。</li>
       </ul>
-      <p>「📊 Excelで書出す」ボタンで、現在表示中の年度・部署のデータをそのままExcelファイル(.xlsx)としてダウンロードできます。</p>
+      <p>「📊 Excelで書出す」ボタンで、現在表示中の年度・部署のデータをそのままExcelファイル(.xlsx)としてダウンロードできます。「済」で絞り込んでいるときは、表示中の工事だけを書き出します。</p>
 
       <h3>③ 支払明細</h3>
       <p>指定した年度・月に、部署ごとに入力済みの請求金額を、工事名とともに自動で並べて表示する集計・印刷用のタブです。会計への提出書類として、そのまま印刷して使うことを想定しています。</p>
@@ -882,6 +891,7 @@
         <div class="settings-body">
           <ul>
             <li>使っているデータの表：payments（支払い記録）・payment_overrides（以前の「完了として扱う」の設定。2026年12月1日から使っていない）・ledger_marks（「済」チェック）・year_closures（年度の締め）・payment_dept_defaults（はじめから✓を付ける部署。2026年10月21日〜）。</li>
+            <li>「支払詳細」の「済：全部／済あり／済なし」は、その年度の行の「済」チェック（ledger_marks）で絞り込みます（2026年12月5日〜）。開いたときはいつも「全部」です。Excelの書き出しも同じ絞り込みになります。</li>
             <li>③の expense_requests（申請データ）を読み込んで、工事ごとの支払い状況をまとめています。④から申請データを書き換えることはありません。</li>
             <li>「一覧」の状態が「完了」になるのは、「支払詳細」で「済」チェックが付いている工事だけです（2026年12月1日〜。いちばん新しい年度〔繰り越しを含む〕の行の「済」で決まります）。残金が0円になっただけでは「完了」になりません。以前の「支払いを完了として扱う」のチェック（「手動完了」の印）は2026年12月1日にやめました。③の一覧の「支払完了」も同じ決め方です。</li>
             <li>部署のタブは、申請データに出てくる部署から自動で作り、並び順はこのファイルの中に書いてあります（営繕課・建築課・電気課・放送通信課・水道課・造園課）。画面を開いたときにどの部署に✓を付けるかは、この画面の「マスター管理」で決めて payment_dept_defaults の表に保存しています（2026年10月21日〜。表が読めないときは、このファイルの中の一覧〔営繕課・建築課・電気課・放送通信課・水道課〕を使います）。並び順を変えたいときはClaudeに頼んでください。</li>
@@ -908,6 +918,12 @@
     <p class="verify-hint" id="dept-tab-hint"></p>
     <div class="ledger-toolbar">
       <select id="ledger-year-filter" class="year-filter" onchange="renderLedger()"></select>
+      <div class="ledger-mark-filter" title="「済」チェックで絞り込みます">
+        <span class="lmf-label">済：</span>
+        <button type="button" class="active" data-mark="all" onclick="setLedgerMarkFilter('all')">全部</button>
+        <button type="button" data-mark="marked" onclick="setLedgerMarkFilter('marked')">済あり</button>
+        <button type="button" data-mark="unmarked" onclick="setLedgerMarkFilter('unmarked')">済なし</button>
+      </div>
       <button type="button" class="scroll-btn" onclick="scrollTableByColumn('ledger-table-scroll', -1)" title="1列左へ">◀</button>
       <button type="button" class="scroll-btn" onclick="scrollTableByColumn('ledger-table-scroll', 1)" title="1列右へ">▶</button>
       <button type="button" class="scroll-btn" onclick="exportLedgerToExcel()" title="表示中の年度をExcelファイルとして保存">📊 Excelで書出す</button>
@@ -1191,6 +1207,7 @@ let requests = [];   // expense_requests (with computed payment aggregates attac
 let payments = [];   // 全支払いレコード
 let overrides = [];  // 手動「完了」フラグ
 let ledgerMarks = {}; // 年度合計タブの「済」マーク: `${expense_request_id}_${fiscal_year}` -> boolean
+let ledgerMarkFilter = 'all'; // 支払詳細の「済」の絞り込み: 'all'＝全部、'marked'＝済あり、'unmarked'＝済なし（2026-12-05〜）
 let yearClosures = {}; // 年度締めの記録: `${budget_category}_${fiscal_year}` -> {id, budget_category, fiscal_year, closed_at}
 let statusFilter = 'all';
 // はじめから✓を付ける部署。マスター管理で保存した内容（payment_dept_defaults）があればそちらを使い、
@@ -1785,6 +1802,20 @@ async function updateLedgerAmount(paymentId, value){
   renderLedger();
 }
 
+// 「支払詳細」の「済」チェックでの絞り込み（2026-12-05〜）。ledgerMarkFilter はファイルの上の方（ledgerMarks の下）にある
+function setLedgerMarkFilter(s){
+  ledgerMarkFilter = s;
+  document.querySelectorAll('.ledger-mark-filter button').forEach(b=>{
+    b.classList.toggle('active', b.dataset.mark === s);
+  });
+  renderLedger();
+}
+function matchesLedgerMarkFilter(r, fy){
+  if(ledgerMarkFilter === 'all') return true;
+  const marked = !!ledgerMarks[`${r.id}_${fy}`];
+  return ledgerMarkFilter === 'marked' ? marked : !marked;
+}
+
 function renderLedger(){
   const fy = Number(document.getElementById('ledger-year-filter').value);
   const body = document.getElementById('ledger-body');
@@ -1797,7 +1828,7 @@ function renderLedger(){
     return;
   }
 
-  let rows = requests.filter(r => matchesCategory(r) && matchesCurrentDept(r) && r._fiscalYears.has(fy));
+  let rows = requests.filter(r => matchesCategory(r) && matchesCurrentDept(r) && r._fiscalYears.has(fy) && matchesLedgerMarkFilter(r, fy));
   rows.sort(compareByNo);
 
   const locked = isYearClosed(categoryFilter, fy);
@@ -2034,7 +2065,7 @@ function exportLedgerToExcel(){
     return;
   }
 
-  let rows = requests.filter(r => matchesCategory(r) && matchesCurrentDept(r) && r._fiscalYears.has(fy));
+  let rows = requests.filter(r => matchesCategory(r) && matchesCurrentDept(r) && r._fiscalYears.has(fy) && matchesLedgerMarkFilter(r, fy));
   rows.sort(compareByNo);
 
   if(rows.length === 0){
@@ -2135,7 +2166,8 @@ function exportLedgerToExcel(){
 
   const wb = XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb, ws, yearLabel.replace(/[\\/?*[\]:]/g, ''));
-  XLSX.writeFile(wb, `支払詳細_${yearLabel}_${deptLabel}.xlsx`);
+  const markLabel = ledgerMarkFilter === 'marked' ? '_済あり' : (ledgerMarkFilter === 'unmarked' ? '_済なし' : '');
+  XLSX.writeFile(wb, `支払詳細_${yearLabel}_${deptLabel}${markLabel}.xlsx`);
 }
 
 // 選択中の年度と月番号(4〜3、または'yearend')から、その月1日(または3/31)の日付文字列を作る
