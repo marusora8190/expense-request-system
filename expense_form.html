@@ -339,6 +339,30 @@
   .print-toolbar .pdf:disabled{opacity:.6;cursor:wait;}
 
   .sheet-frame{overflow:hidden;margin:0 auto;transform:translateX(7mm);}
+  /* 印刷の画面：B5横の用紙（257mm×182mm）を方眼紙で出し、つかんで印刷の位置を直せる（2026-12-07〜）。
+     用紙の上の申請書の位置は、PDF（印刷・PDFダウンロード）と同じ */
+  #print-overlay .sheet-frame{transform:none;}
+  .print-page{
+    position:relative;width:257mm;height:182mm;overflow:hidden;box-sizing:border-box;
+    background-color:#fff;
+    background-image:
+      linear-gradient(to right, rgba(70,130,190,.30) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(70,130,190,.30) 1px, transparent 1px),
+      linear-gradient(to right, rgba(70,130,190,.12) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(70,130,190,.12) 1px, transparent 1px);
+    background-size:10mm 10mm,10mm 10mm,2mm 2mm,2mm 2mm;
+    box-shadow:0 2px 12px rgba(0,0,0,.35);
+    cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
+  }
+  .print-page.dragging{cursor:grabbing;}
+  #print-overlay .sheet{position:absolute;left:0;top:0;margin:0;padding:0;border:none;background:transparent;}
+  .print-toolbar{flex-wrap:wrap;align-items:center;}
+  .print-toolbar .print-adjust{margin-right:auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;
+    background:#fff;border-radius:8px;padding:6px 12px;font-size:13px;color:var(--text);}
+  .print-toolbar .print-adjust b{color:var(--ink-dark);}
+  .print-toolbar .print-adjust .print-adjust-reset{padding:5px 12px;font-size:13px;font-weight:600;border-radius:6px;
+    background:#fff;color:var(--ink-dark);border:1px solid var(--ink);}
+  .print-toolbar .print-adjust .print-adjust-reset:hover{background:#fbf1ee;}
   .sheet{
     width:242mm;background:#fff;margin:0 auto;padding:22px;
     font-family:"Hiragino Mincho ProN","Yu Mincho","YuMincho","Noto Serif JP",serif;color:var(--ink);
@@ -502,8 +526,13 @@
     }
     .sheet-frame{
       width:auto !important;height:auto !important;overflow:visible !important;margin:0 auto !important;
-      transform:translateX(10mm) !important;
+      transform:translate(calc(10mm + var(--print-off-x, 0mm)), var(--print-off-y, 0mm)) !important;
     }
+    .print-page{
+      position:static !important;width:auto !important;height:auto !important;overflow:visible !important;
+      transform:none !important;background:none !important;box-shadow:none !important;
+    }
+    #print-overlay .sheet{position:static !important;background:#fff !important;}
     .sheet{
       border:none !important;width:245mm !important;margin:0 auto !important;padding:0 !important;
       zoom:0.99;
@@ -1057,6 +1086,7 @@
             <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。支払いの記録はあるが、まだ「済」が付いていない申請には、だいだい色の「支払中」が出ます（2026年12月1日〜。④の一覧の「支払い中」と同じ）。「支払完了」「支払中」を押すと、その申請の支払いの記録（支払日・金額・備考、支払合計・残金）をポップアップで見られます（2026年12月2日〜。見るだけで、直すのは④で行います）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
             <li>一覧の「科目」は、本部営繕費を「本」、教庁営繕費を「教」と1文字で出します。一覧の各行と、右端のボタン（編集・印刷・file・🔄・支払完了）は、上下の余白を少なめにして高さを低くしています（2026年12月3日〜。Excelの書き出しはこれまでどおり）。</li>
             <li>上のタブの並び（新規申請・申請一覧・印刷・支出申請管理・使い方・設定・🔄 Update・管理者用タブ・＋ タブ増設）と、一覧の上の検索欄・年度・部署で絞り込み・選択を外す・📊 Excelで書出す は、高さを下の一覧の1行と同じくらい（約27px）にそろえています（2026年12月3日〜）。</li>
+            <li>「印刷」の画面は、B5横の用紙（257mm×182mm）を薄い方眼紙（細い線2mm・太い線10mm）で出し、その上に申請書を印刷・PDFと同じ位置に置いています（2026年12月7日〜）。用紙をマウスでつかんで動かすと（矢印キーでも0.5mmずつ）、印刷・PDFダウンロードの位置がその分ずれます（上下左右とも40mmまで）。ずらした量はそのパソコンのブラウザーに覚えておき、「元の位置に戻す」で戻せます。データベースは使いません。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
         </div>
@@ -1114,11 +1144,17 @@
 <div id="print-overlay">
   <div>
     <div class="print-toolbar">
+      <div class="print-adjust" id="print-adjust">
+        <span>✋ 用紙をつかんで動かすと、印刷の位置を直せます（矢印キーでも 0.5mm ずつ動きます）</span>
+        <b id="print-offset-label">元の位置</b>
+        <button type="button" class="print-adjust-reset" onclick="resetPrintOffset()">元の位置に戻す</button>
+      </div>
       <button class="close" onclick="closePrint()">閉じる</button>
       <button class="go" id="pdf-print-btn" onclick="printViaPdf()">印刷</button>
       <button class="pdf" id="pdf-download-btn" onclick="downloadPdf()">PDFダウンロード</button>
     </div>
     <div class="sheet-frame" id="sheet-frame">
+    <div class="print-page" id="print-page">
     <div class="sheet">
       <div class="stampbox-wrap">
         <div class="stampbox">
@@ -1182,6 +1218,7 @@
           <div class="text-block user-input" id="p-remarks"></div>
         </div>
       </div>
+    </div>
     </div>
     </div>
   </div>
@@ -3025,35 +3062,127 @@ function editPreviewAction(kind){
   else if(kind === 'pdf') downloadPdf();
 }
 
+// ===== 印刷の位置の微調整（2026-12-07〜） =====
+// 印刷の画面は B5横の用紙（257mm×182mm）を方眼紙で出し、その上に申請書を、PDFと同じ位置に置く。
+// 用紙をつかんで動かす（矢印キーでも 0.5mm ずつ）と、印刷・PDFダウンロードの位置がその分ずれる。
+// ずらした量はそのパソコンのブラウザーに覚えておく（プリンターごとのずれを直すため）。
+const PRINT_PAGE_W_MM = 257, PRINT_PAGE_H_MM = 182;
+const PRINT_OFFSET_KEY = 'expense-print-offset';
+const PRINT_OFFSET_LIMIT_MM = 40;
+let PRINT_PAGE_SCALE = 1;
+let PRINT_OFFSET = loadPrintOffset();
+function loadPrintOffset(){
+  try{
+    const o = JSON.parse(localStorage.getItem(PRINT_OFFSET_KEY) || 'null');
+    if(o && isFinite(o.x) && isFinite(o.y)) return { x: Number(o.x), y: Number(o.y) };
+  }catch(e){}
+  return { x: 0, y: 0 };
+}
+function savePrintOffset(){
+  try{
+    if(!PRINT_OFFSET.x && !PRINT_OFFSET.y) localStorage.removeItem(PRINT_OFFSET_KEY);
+    else localStorage.setItem(PRINT_OFFSET_KEY, JSON.stringify(PRINT_OFFSET));
+  }catch(e){}
+}
+// PDFで申請書を置く左上の位置（mm）。ずらした量を足す
+function printSheetMarginMm(widthMm, heightMm){
+  return {
+    x: Math.max(0, (PRINT_PAGE_W_MM - widthMm) / 2) + 5 + PRINT_OFFSET.x,
+    y: Math.max(0, (PRINT_PAGE_H_MM - heightMm) / 2) + PRINT_OFFSET.y,
+  };
+}
+function placePrintSheet(){
+  const sheet = document.querySelector('#print-overlay .sheet');
+  if(!sheet) return;
+  const pxPerMm = 96 / 25.4;
+  const m = printSheetMarginMm(sheet.offsetWidth / pxPerMm, sheet.offsetHeight / pxPerMm);
+  sheet.style.left = m.x + 'mm';
+  sheet.style.top = m.y + 'mm';
+  const root = document.documentElement.style;
+  root.setProperty('--print-off-x', PRINT_OFFSET.x + 'mm');
+  root.setProperty('--print-off-y', PRINT_OFFSET.y + 'mm');
+  const label = document.getElementById('print-offset-label');
+  if(label){
+    const f = v => Math.abs(v).toFixed(1) + 'mm';
+    const parts = [];
+    if(PRINT_OFFSET.x) parts.push((PRINT_OFFSET.x > 0 ? '右へ ' : '左へ ') + f(PRINT_OFFSET.x));
+    if(PRINT_OFFSET.y) parts.push((PRINT_OFFSET.y > 0 ? '下へ ' : '上へ ') + f(PRINT_OFFSET.y));
+    label.textContent = parts.length ? parts.join('・') + ' ずらしています' : '元の位置';
+  }
+}
+function setPrintOffset(x, y){
+  const clamp = v => Math.max(-PRINT_OFFSET_LIMIT_MM, Math.min(PRINT_OFFSET_LIMIT_MM, Math.round(v * 2) / 2));
+  PRINT_OFFSET = { x: clamp(x) || 0, y: clamp(y) || 0 };
+  placePrintSheet();
+}
+function resetPrintOffset(){
+  setPrintOffset(0, 0);
+  savePrintOffset();
+}
+
+let printDrag = null;
+document.addEventListener('pointerdown', e => {
+  const page = e.target.closest && e.target.closest('#print-page');
+  if(!page || e.button !== 0) return;
+  printDrag = { id: e.pointerId, x: e.clientX, y: e.clientY, ox: PRINT_OFFSET.x, oy: PRINT_OFFSET.y };
+  try{ page.setPointerCapture(e.pointerId); }catch(err){}
+  page.classList.add('dragging');
+  e.preventDefault();
+});
+document.addEventListener('pointermove', e => {
+  if(!printDrag || e.pointerId !== printDrag.id) return;
+  const mmPerPx = 25.4 / 96 / (PRINT_PAGE_SCALE || 1);
+  setPrintOffset(printDrag.ox + (e.clientX - printDrag.x) * mmPerPx, printDrag.oy + (e.clientY - printDrag.y) * mmPerPx);
+});
+function endPrintDrag(e){
+  if(!printDrag || (e && e.pointerId !== printDrag.id)) return;
+  printDrag = null;
+  const page = document.getElementById('print-page');
+  if(page) page.classList.remove('dragging');
+  savePrintOffset();
+}
+document.addEventListener('pointerup', endPrintDrag);
+document.addEventListener('pointercancel', endPrintDrag);
+document.addEventListener('keydown', e => {
+  if(!document.getElementById('print-overlay').classList.contains('show')) return;
+  const t = e.target;
+  if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const d = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5] }[e.key];
+  if(!d) return;
+  e.preventDefault();
+  setPrintOffset(PRINT_OFFSET.x + d[0], PRINT_OFFSET.y + d[1]);
+  savePrintOffset();
+});
+
 function fitSheetToScreen(){
   const frame = document.getElementById('sheet-frame');
+  const page = document.getElementById('print-page');
   const sheet = document.querySelector('#print-overlay .sheet');
   const toolbar = document.querySelector('.print-toolbar');
-  if(!sheet || !frame) return;
+  if(!sheet || !frame || !page) return;
   sheet.style.transform = '';
   sheet.style.transformOrigin = '';
+  page.style.transform = '';
+  page.style.transformOrigin = '';
   frame.style.width = '';
   frame.style.height = '';
-  // measure natural size, then scale to fit the viewport (both width and height)
-  const naturalWidth = sheet.offsetWidth;
-  const naturalHeight = sheet.offsetHeight;
+  placePrintSheet();
+  // 用紙の大きさを測り、画面（幅・高さ）に収まるように縮める
+  const naturalWidth = page.offsetWidth;
+  const naturalHeight = page.offsetHeight;
   const toolbarHeight = toolbar ? toolbar.offsetHeight + 14 : 0; // 14px = toolbar's own margin-bottom
   const availableWidth = window.innerWidth - 32; // matches overlay's 16px side padding
   const availableHeight = window.innerHeight - 60 - toolbarHeight; // 60px = overlay's top+bottom padding
   const widthScale = naturalWidth > availableWidth ? availableWidth / naturalWidth : 1;
   const heightScale = naturalHeight > availableHeight ? availableHeight / naturalHeight : 1;
   const scale = Math.min(widthScale, heightScale, 1);
+  PRINT_PAGE_SCALE = scale;
   if(scale < 1){
-    sheet.style.transform = `scale(${scale})`;
-    sheet.style.transformOrigin = 'top left';
-    // shrink the frame to the actual visual (scaled) size so flex centering
-    // uses the real on-screen footprint instead of the unscaled layout size
-    frame.style.width = `${naturalWidth * scale}px`;
-    frame.style.height = `${naturalHeight * scale}px`;
-  } else {
-    frame.style.width = `${naturalWidth}px`;
-    frame.style.height = `${naturalHeight}px`;
+    page.style.transform = `scale(${scale})`;
+    page.style.transformOrigin = 'top left';
   }
+  frame.style.width = `${naturalWidth * scale}px`;
+  frame.style.height = `${naturalHeight * scale}px`;
 }
 
 window.addEventListener('resize', () => {
@@ -3073,6 +3202,12 @@ function buildExpensePdf(){
   // キャプチャ中だけ実寸（transformなし）に戻す
   const prevTransform = sheet.style.transform;
   const prevTransformOrigin = sheet.style.transformOrigin;
+  // 印刷の画面の用紙（方眼紙）の縮小と、用紙の上の置き場所も、キャプチャ中だけ外す（2026-12-07〜）
+  const page = document.getElementById('print-page');
+  const prevPageTransform = page ? page.style.transform : '';
+  const prevPosition = sheet.style.position;
+  if(page) page.style.transform = '';
+  sheet.style.position = 'static';
   const prevBorder = sheet.style.border;
   const prevPadding = sheet.style.padding;
   sheet.style.transform = '';
@@ -3090,8 +3225,10 @@ function buildExpensePdf(){
           const widthMm = rect.width / pxPerMm;
           const heightMm = rect.height / pxPerMm;
           const pageWidthMm = 257, pageHeightMm = 182;
-          const marginX = Math.max(0, (pageWidthMm - widthMm) / 2) + 5;
-          const marginY = Math.max(0, (pageHeightMm - heightMm) / 2);
+          // 用紙の上の位置（printSheetMarginMm：これまでと同じ中央寄せ＋印刷の画面でずらした量）
+          const margin = printSheetMarginMm(widthMm, heightMm);
+          const marginX = margin.x;
+          const marginY = margin.y;
 
           const { jsPDF } = window.jspdf;
           const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [pageWidthMm, pageHeightMm] });
@@ -3108,6 +3245,8 @@ function buildExpensePdf(){
           sheet.style.transformOrigin = prevTransformOrigin;
           sheet.style.border = prevBorder;
           sheet.style.padding = prevPadding;
+          sheet.style.position = prevPosition;
+          if(page) page.style.transform = prevPageTransform;
         });
     }));
   });
