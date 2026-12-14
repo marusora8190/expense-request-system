@@ -3158,10 +3158,15 @@ document.addEventListener('pointercancel', endPrintDrag);
 document.addEventListener('keydown', e => {
   if(!document.getElementById('print-overlay').classList.contains('show')) return;
   const t = e.target;
-  if(t && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
+  const overlay = document.getElementById('print-overlay');
+  // 印刷の画面の中の入力欄だけは矢印キーをそのまま使う。
+  // 後ろの編集画面の入力欄（日付など）に入力の印が残っていても、印刷の位置を動かす（2026-12-14〜。
+  // それまでは動かず、日付などの欄の値が矢印キーで変わってしまうことがあった）。
+  if(t && overlay.contains(t) && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName))) return;
   const d = { ArrowLeft: [-0.5, 0], ArrowRight: [0.5, 0], ArrowUp: [0, -0.5], ArrowDown: [0, 0.5] }[e.key];
   if(!d) return;
   e.preventDefault();
+  if(t && t !== document.body && !overlay.contains(t) && typeof t.blur === 'function') t.blur();
   setPrintOffset(PRINT_OFFSET.x + d[0], PRINT_OFFSET.y + d[1]);
   savePrintOffset();
 });
