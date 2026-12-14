@@ -1085,6 +1085,7 @@
             <li>一覧の「科目」は、本部営繕費を「本」、教庁営繕費を「教」と1文字で出します。一覧の各行と、右端のボタン（編集・印刷・file・🔄・支払完了）は、上下の余白を少なめにして高さを低くしています（2026年12月3日〜。Excelの書き出しはこれまでどおり）。</li>
             <li>上のタブの並び（新規申請・申請一覧・印刷・支出申請管理・使い方・設定・🔄 Update・管理者用タブ・＋ タブ増設）と、一覧の上の検索欄・年度・部署で絞り込み・選択を外す・📊 Excelで書出す は、高さを下の一覧の1行と同じくらい（約27px）にそろえています（2026年12月3日〜）。</li>
             <li>「印刷」の画面は、B5横の用紙（257mm×182mm）を薄い方眼紙（10mmおきの線）で出し、その上に申請書を印刷・PDFと同じ位置に置いています（2026年12月7日〜）。用紙をマウスでつかんで動かすと（矢印キーでも0.5mmずつ）、印刷・PDFダウンロードの位置がその分ずれます（上下左右とも40mmまで）。ずらした量はそのパソコンのブラウザーに覚えておき、「元の位置に戻す」で戻せます。データベースは使いません。</li>
+            <li>「PDFダウンロード」と「印刷」で作るPDFは、申請書の絵を縮めて入れています（2026年12月14日〜。画質・位置はこれまでと同じ）。それまでは1ページで約36MBあり、見積書とまとめると見積書PDFの置き場の上限（1ファイル20MB）を超えて添付できませんでした。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
         </div>
@@ -3231,7 +3232,9 @@ function buildExpensePdf(){
           const { jsPDF } = window.jspdf;
           const pdf = new jsPDF({ orientation: 'landscape', unit: 'mm', format: [pageWidthMm, pageHeightMm] });
           const imgData = canvas.toDataURL('image/png');
-          pdf.addImage(imgData, 'PNG', marginX, marginY, widthMm, heightMm);
+          // 'FAST' で絵を縮めて入れる（2026-12-14〜。縮めないと1ページ約36MBになり、見積書とまとめると
+          // ファイル置き場の上限20MBを超えていた）。画質・位置はこれまでと同じ。
+          pdf.addImage(imgData, 'PNG', marginX, marginY, widthMm, heightMm, undefined, 'FAST');
 
           const subjectText = (document.getElementById('p-subject').textContent || '予想経費申請書').trim();
           const fname = (subjectText.slice(0, 30) || '予想経費申請書') + '.pdf';
