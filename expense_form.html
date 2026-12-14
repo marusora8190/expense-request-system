@@ -524,7 +524,7 @@
     }
     .sheet-frame{
       width:auto !important;height:auto !important;overflow:visible !important;margin:0 auto !important;
-      transform:translate(calc(10mm + var(--print-off-x, 0mm)), calc(-1.5mm + var(--print-off-y, 0mm))) !important; /* -1.5mm = 標準の位置（2026-12-14〜。PRINT_BASE_Y_MM と同じ） */
+      transform:translate(calc(10mm + var(--print-off-x, 0mm)), calc(-2mm + var(--print-off-y, 0mm))) !important; /* -2mm = 標準の位置（2026-12-14〜。PRINT_BASE_Y_MM と同じ） */
     }
     .print-page{
       position:static !important;width:auto !important;height:auto !important;overflow:visible !important;
@@ -1084,7 +1084,7 @@
             <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。支払いの記録はあるが、まだ「済」が付いていない申請には、だいだい色の「支払中」が出ます（2026年12月1日〜。④の一覧の「支払い中」と同じ）。「支払完了」「支払中」を押すと、その申請の支払いの記録（支払日・金額・備考、支払合計・残金）をポップアップで見られます（2026年12月2日〜。見るだけで、直すのは④で行います）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
             <li>一覧の「科目」は、本部営繕費を「本」、教庁営繕費を「教」と1文字で出します。一覧の各行と、右端のボタン（編集・印刷・file・🔄・支払完了）は、上下の余白を少なめにして高さを低くしています（2026年12月3日〜。Excelの書き出しはこれまでどおり）。</li>
             <li>上のタブの並び（新規申請・申請一覧・印刷・支出申請管理・使い方・設定・🔄 Update・管理者用タブ・＋ タブ増設）と、一覧の上の検索欄・年度・部署で絞り込み・選択を外す・📊 Excelで書出す は、高さを下の一覧の1行と同じくらい（約27px）にそろえています（2026年12月3日〜）。</li>
-            <li>「印刷」の画面は、B5横の用紙（257mm×182mm）を薄い方眼紙（10mmおきの線）で出し、その上に申請書を印刷・PDFと同じ位置に置いています（2026年12月7日〜）。用紙をマウスでつかんで動かすと（矢印キーでも0.5mmずつ）、印刷・PDFダウンロードの位置がその分ずれます（上下左右とも40mmまで）。ずらした量はそのパソコンのブラウザーに覚えておき、「元の位置に戻す」で戻せます。データベースは使いません。標準の位置（元の位置）は、2026年12月14日から上へ1.5mmにしています。それまでにずらしていたパソコンは、紙の上の位置が変わらないよう、ずらした量を自動で直します。</li>
+            <li>「印刷」の画面は、B5横の用紙（257mm×182mm）を薄い方眼紙（10mmおきの線）で出し、その上に申請書を印刷・PDFと同じ位置に置いています（2026年12月7日〜）。用紙をマウスでつかんで動かすと（矢印キーでも0.5mmずつ）、印刷・PDFダウンロードの位置がその分ずれます（上下左右とも40mmまで）。ずらした量はそのパソコンのブラウザーに覚えておき、「元の位置に戻す」で戻せます。データベースは使いません。標準の位置（元の位置）は、2026年12月14日から上へ2mmにしています（最初の位置からの量）。それまでにずらしていたパソコンは、紙の上の位置が変わらないよう、ずらした量を自動で直します。</li>
             <li>「PDFダウンロード」と「印刷」で作るPDFは、申請書の絵を縮めて入れています（2026年12月14日〜。画質・位置はこれまでと同じ）。それまでは1ページで約36MBあり、見積書とまとめると見積書PDFの置き場の上限（1ファイル20MB）を超えて添付できませんでした。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
@@ -3066,12 +3066,15 @@ function editPreviewAction(kind){
 // 用紙をつかんで動かす（矢印キーでも 0.5mm ずつ）と、印刷・PDFダウンロードの位置がその分ずれる。
 // ずらした量はそのパソコンのブラウザーに覚えておく（プリンターごとのずれを直すため）。
 const PRINT_PAGE_W_MM = 257, PRINT_PAGE_H_MM = 182;
-// 標準の位置（2026-12-14〜）：これまでの位置より上へ 1.5mm。印刷用CSSの .sheet-frame の -1.5mm も同じ数にする。
-const PRINT_BASE_Y_MM = -1.5;
-// ずらした量は新しい標準の位置からの量として expense-print-offset-v2 に覚える。
-// 前の expense-print-offset（前の位置からの量）が残っていれば、紙の上の位置が変わらないよう標準の分を差し引いて移す。
-const PRINT_OFFSET_KEY = 'expense-print-offset-v2';
-const PRINT_OFFSET_OLD_KEY = 'expense-print-offset';
+// 標準の位置（2026-12-14〜）：最初の位置（2026-12-7〜12-14）より上へ 2mm。印刷用CSSの .sheet-frame の -2mm も同じ数にする。
+const PRINT_BASE_Y_MM = -2;
+// ずらした量は標準の位置からの量として expense-print-offset-v3 に覚える。
+// 前の覚え方（そのときの標準の位置からの量）が残っていれば、紙の上の位置が変わらないよう今の標準との差を足して移す。
+const PRINT_OFFSET_KEY = 'expense-print-offset-v3';
+const PRINT_OFFSET_OLD_KEYS = [
+  ['expense-print-offset-v2', -1.5],  // 2026-12-14 午後4時すぎの標準（上へ 1.5mm）からの量
+  ['expense-print-offset', 0],        // 最初の標準からの量
+];
 const PRINT_OFFSET_LIMIT_MM = 40;
 let PRINT_PAGE_SCALE = 1;
 let PRINT_OFFSET = loadPrintOffset();
@@ -3079,19 +3082,21 @@ function loadPrintOffset(){
   try{
     const o = JSON.parse(localStorage.getItem(PRINT_OFFSET_KEY) || 'null');
     if(o && isFinite(o.x) && isFinite(o.y)) return { x: Number(o.x), y: Number(o.y) };
-    const old = JSON.parse(localStorage.getItem(PRINT_OFFSET_OLD_KEY) || 'null');
-    if(old && isFinite(old.x) && isFinite(old.y)){
-      const moved = { x: Number(old.x), y: Math.round((Number(old.y) - PRINT_BASE_Y_MM) * 2) / 2 };
-      localStorage.removeItem(PRINT_OFFSET_OLD_KEY);
-      if(moved.x || moved.y) localStorage.setItem(PRINT_OFFSET_KEY, JSON.stringify(moved));
-      return moved;
+    for(const [oldKey, oldBase] of PRINT_OFFSET_OLD_KEYS){
+      const old = JSON.parse(localStorage.getItem(oldKey) || 'null');
+      if(old && isFinite(old.x) && isFinite(old.y)){
+        const moved = { x: Number(old.x), y: Math.round((Number(old.y) + oldBase - PRINT_BASE_Y_MM) * 2) / 2 };
+        PRINT_OFFSET_OLD_KEYS.forEach(([k]) => localStorage.removeItem(k));
+        if(moved.x || moved.y) localStorage.setItem(PRINT_OFFSET_KEY, JSON.stringify(moved));
+        return moved;
+      }
     }
   }catch(e){}
   return { x: 0, y: 0 };
 }
 function savePrintOffset(){
   try{
-    localStorage.removeItem(PRINT_OFFSET_OLD_KEY);
+    PRINT_OFFSET_OLD_KEYS.forEach(([k]) => localStorage.removeItem(k));
     if(!PRINT_OFFSET.x && !PRINT_OFFSET.y) localStorage.removeItem(PRINT_OFFSET_KEY);
     else localStorage.setItem(PRINT_OFFSET_KEY, JSON.stringify(PRINT_OFFSET));
   }catch(e){}
