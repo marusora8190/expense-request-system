@@ -442,28 +442,23 @@
 
   .text-block-row .label-col{flex:0 0 34px;}
   .text-block{flex:1;padding:2px 14px 4px 28px;font-size:13.5px;line-height:2.44;white-space:pre-wrap;box-sizing:border-box;display:flex;align-items:flex-start;}
-  .text-block-row .text-block{
-    background-image:
-      repeating-linear-gradient(to right, var(--ink) 0 1.5px, transparent 1.5px 5.5px),
-      repeating-linear-gradient(to right, var(--ink) 0 1.5px, transparent 1.5px 5.5px),
-      repeating-linear-gradient(to right, var(--ink) 0 1.5px, transparent 1.5px 5.5px);
-    background-size:100% 1px;
-    background-repeat:no-repeat;
-    background-position:0 25%, 0 50%, 0 75%;
-  }
+  /* 罫線（点線）は高さ1pxの部品で描く（2026-12-18〜）。背景を何枚も重ねる描き方だと、
+     PCによっては点線が下まで繰り返されて縦の線に見えたため */
+  .text-block-row{position:relative;}
+  .text-block-row .text-block{position:relative;z-index:1;}
+  .rule-lines{position:absolute;top:0;bottom:0;left:34px;right:0;z-index:0;pointer-events:none;}
+  .rule-lines i{position:absolute;left:0;right:0;height:1px;display:block;
+    background-image:repeating-linear-gradient(to right, var(--ink) 0 1.5px, transparent 1.5px 5.5px);}
+  .rule-lines.l3 i:nth-child(1){top:calc((100% - 1px) * .25);}
+  .rule-lines.l3 i:nth-child(2){top:calc((100% - 1px) * .5);}
+  .rule-lines.l3 i:nth-child(3){top:calc((100% - 1px) * .75);}
+  .rule-lines.l5 i:nth-child(1){top:calc((100% - 1px) * .166667);}
+  .rule-lines.l5 i:nth-child(2){top:calc((100% - 1px) * .333333);}
+  .rule-lines.l5 i:nth-child(3){top:calc((100% - 1px) * .5);}
+  .rule-lines.l5 i:nth-child(4){top:calc((100% - 1px) * .666667);}
+  .rule-lines.l5 i:nth-child(5){top:calc((100% - 1px) * .833333);}
   .text-block-row{height:35mm;box-sizing:border-box;}
   .remarks-row{height:52mm;box-sizing:border-box;}
-  .remarks-row .text-block{
-    background-image:
-      repeating-linear-gradient(to right, var(--ink) 0 1.5px, transparent 1.5px 5.5px),
-      repeating-linear-gradient(to right, var(--ink) 0 1.5px, transparent 1.5px 5.5px),
-      repeating-linear-gradient(to right, var(--ink) 0 1.5px, transparent 1.5px 5.5px),
-      repeating-linear-gradient(to right, var(--ink) 0 1.5px, transparent 1.5px 5.5px),
-      repeating-linear-gradient(to right, var(--ink) 0 1.5px, transparent 1.5px 5.5px);
-    background-size:100% 1px;
-    background-repeat:no-repeat;
-    background-position:0 16.6667%, 0 33.3333%, 0 50%, 0 66.6667%, 0 83.3333%;
-  }
   .remarks-row .label-col{flex:0 0 34px;}
   .remarks-row .label-col .rl-main{display:block;}
   .remarks-row .label-col .rl-sub{display:flex;flex-direction:row;align-items:center;margin-top:8px;}
@@ -1086,6 +1081,7 @@
             <li>上のタブの並び（新規申請・申請一覧・印刷・支出申請管理・使い方・設定・🔄 Update・管理者用タブ・＋ タブ増設）と、一覧の上の検索欄・年度・部署で絞り込み・選択を外す・📊 Excelで書出す は、高さを下の一覧の1行と同じくらい（約27px）にそろえています（2026年12月3日〜）。</li>
             <li>「印刷」の画面は、B5横の用紙（257mm×182mm）を薄い方眼紙（10mmおきの線）で出し、その上に申請書を印刷・PDFと同じ位置に置いています（2026年12月7日〜）。用紙をマウスでつかんで動かすと（矢印キーでも0.5mmずつ）、印刷・PDFダウンロードの位置がその分ずれます（上下左右とも40mmまで）。ずらした量はそのパソコンのブラウザーに覚えておき、「元の位置に戻す」で戻せます。データベースは使いません。標準の位置（元の位置）は、2026年12月14日から上へ2mmにしています（最初の位置からの量）。それまでにずらしていたパソコンは、紙の上の位置が変わらないよう、ずらした量を自動で直します。</li>
             <li>「PDFダウンロード」と「印刷」で作るPDFは、申請書の絵を縮めて入れています（2026年12月14日〜。画質・位置はこれまでと同じ）。それまでは1ページで約36MBあり、見積書とまとめると見積書PDFの置き場の上限（1ファイル20MB）を超えて添付できませんでした。</li>
+            <li>申請書の「実施の概要」「予備」の点線は、1本ずつ別の細い部品で描いています（2026年12月18日〜。見た目はこれまでと同じ）。それまでの描き方では、PCによって印刷・PDFで点線が下まで繰り返され、縦の線がたくさん並んで見えることがありました。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
         </div>
@@ -1207,6 +1203,7 @@
         <div class="row text-block-row">
           <div class="label-col">実施の概要</div>
           <div class="text-block user-input" id="p-overview"></div>
+          <div class="rule-lines l3" aria-hidden="true"><i></i><i></i><i></i></div>
         </div>
 
         <div class="row text-block-row remarks-row">
@@ -1215,6 +1212,7 @@
             <span class="rl-sub"><span class="rl-sub-bracket">（</span><span class="rl-sub-cols"><span class="rl-sub-col">時に使用</span><span class="rl-sub-col">変更等の</span></span><span class="rl-sub-bracket">）</span></span>
           </div>
           <div class="text-block user-input" id="p-remarks"></div>
+          <div class="rule-lines l5" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>
         </div>
       </div>
     </div>
