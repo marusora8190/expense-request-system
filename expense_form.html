@@ -353,6 +353,7 @@
     cursor:grab;touch-action:none;user-select:none;-webkit-user-select:none;
   }
   .print-page.dragging{cursor:grabbing;}
+  .print-page.grid-off{background-image:none;} /* 方眼紙の線を消す（2026-12-18〜。印刷・PDFには前から入らない） */
   #print-overlay .sheet{position:absolute;left:0;top:0;margin:0;padding:0;border:none;background:transparent;}
   .print-toolbar{flex-wrap:wrap;align-items:center;}
   .print-toolbar .print-adjust{margin-right:auto;display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;
@@ -1082,6 +1083,7 @@
             <li>「印刷」の画面は、B5横の用紙（257mm×182mm）を薄い方眼紙（10mmおきの線）で出し、その上に申請書を印刷・PDFと同じ位置に置いています（2026年12月7日〜）。用紙をマウスでつかんで動かすと（矢印キーでも0.5mmずつ）、印刷・PDFダウンロードの位置がその分ずれます（上下左右とも40mmまで）。ずらした量はそのパソコンのブラウザーに覚えておき、「元の位置に戻す」で戻せます。データベースは使いません。標準の位置（元の位置）は、2026年12月14日から上へ2mmにしています（最初の位置からの量）。それまでにずらしていたパソコンは、紙の上の位置が変わらないよう、ずらした量を自動で直します。</li>
             <li>「PDFダウンロード」と「印刷」で作るPDFは、申請書の絵を縮めて入れています（2026年12月14日〜。画質・位置はこれまでと同じ）。それまでは1ページで約36MBあり、見積書とまとめると見積書PDFの置き場の上限（1ファイル20MB）を超えて添付できませんでした。</li>
             <li>申請書の「実施の概要」「予備」の点線は、1本ずつ別の細い部品で描いています（2026年12月18日〜。見た目はこれまでと同じ）。それまでの描き方では、PCによって印刷・PDFで点線が下まで繰り返され、縦の線がたくさん並んで見えることがありました。</li>
+            <li>「印刷」の画面の「方眼紙の線を消す」を押すと、用紙の方眼紙の線を消して申請書だけを見られます（2026年12月18日〜。もう一度押すと出ます。パソコン・ブラウザーごとに覚えます）。方眼紙の線は画面だけのもので、印刷・PDFには前から入りません。</li>
             <li>新規申請で「提出部署」を選ぶと、「担当者部署」にも同じ部署名が自動で入ります（2026年12月18日〜）。違うときは手で直せます（手で直したあとは、提出部署を選び直しても上書きしません）。「編集」で開いた申請では自動で変わりません。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
@@ -1144,6 +1146,7 @@
         <span>✋ 用紙をつかんで動かすと、印刷の位置を直せます（矢印キーでも 0.5mm ずつ動きます）</span>
         <b id="print-offset-label">元の位置</b>
         <button type="button" class="print-adjust-reset" onclick="resetPrintOffset()">元の位置に戻す</button>
+        <button type="button" class="print-adjust-reset" id="print-grid-btn" onclick="togglePrintGrid()">方眼紙の線を消す</button>
       </div>
       <button class="close" onclick="closePrint()">閉じる</button>
       <button class="go" id="pdf-print-btn" onclick="printViaPdf()">印刷</button>
@@ -3151,6 +3154,27 @@ function resetPrintOffset(){
   setPrintOffset(0, 0);
   savePrintOffset();
 }
+
+// 印刷の画面の方眼紙の線を消す／出す（2026-12-18〜）。位置が決まったら消して、申請書だけを見られる。
+// 方眼紙は画面だけのもので、印刷・PDFには前から入らない。消したかどうかは localStorage に覚える（パソコン・ブラウザーごと）。
+const PRINT_GRID_OFF_KEY = 'expense-print-grid-off';
+function applyPrintGrid(){
+  let off = false;
+  try{ off = localStorage.getItem(PRINT_GRID_OFF_KEY) === '1'; }catch(e){}
+  const page = document.getElementById('print-page');
+  if(page) page.classList.toggle('grid-off', off);
+  const btn = document.getElementById('print-grid-btn');
+  if(btn) btn.textContent = off ? '方眼紙の線を出す' : '方眼紙の線を消す';
+}
+function togglePrintGrid(){
+  const page = document.getElementById('print-page');
+  const off = !(page && page.classList.contains('grid-off'));
+  try{ localStorage.setItem(PRINT_GRID_OFF_KEY, off ? '1' : '0'); }catch(e){}
+  if(page) page.classList.toggle('grid-off', off);
+  const btn = document.getElementById('print-grid-btn');
+  if(btn) btn.textContent = off ? '方眼紙の線を出す' : '方眼紙の線を消す';
+}
+applyPrintGrid();
 
 let printDrag = null;
 document.addEventListener('pointerdown', e => {
