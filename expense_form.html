@@ -756,9 +756,15 @@
       <select id="year-filter" onchange="renderList()">
         <option value="">すべての年度</option>
       </select>
-      <div class="dept-filter-wrap">
-        <button type="button" id="dept-filter-btn" class="dept-filter-btn" onclick="toggleDeptFilter()">
-          部署で絞り込み<span id="dept-filter-count" class="dept-filter-count" style="display:none;"></span>
+      <div class="dept-filter-wrap" id="dept-filter-submit-wrap">
+        <button type="button" id="dept-filter-submit-btn" class="dept-filter-btn" onclick="toggleDeptFilter('submit')">
+          提出部署で絞り込み<span id="dept-filter-submit-count" class="dept-filter-count" style="display:none;"></span>
+        </button>
+        <div id="dept-filter-submit-panel" class="dept-filter-panel" style="display:none;"></div>
+      </div>
+      <div class="dept-filter-wrap" id="dept-filter-wrap">
+        <button type="button" id="dept-filter-btn" class="dept-filter-btn" onclick="toggleDeptFilter('assignee')">
+          担当部署で絞り込み<span id="dept-filter-count" class="dept-filter-count" style="display:none;"></span>
         </button>
         <div id="dept-filter-panel" class="dept-filter-panel" style="display:none;"></div>
       </div>
@@ -849,9 +855,9 @@
       <h2 class="help-h2">4. 一覧の検索・絞り込み</h2>
       <ol class="help-steps">
         <li>一覧上部の検索欄に、科目・部署・主題・担当者などのキーワードを入力すると絞り込めます（スペース区切りで複数入力すると、すべてに一致する申請だけに絞り込めます）。</li>
-        <li>一覧の「科目」「担当」の欄をクリックすると、その値が検索欄に<strong>追加</strong>されます（今の検索内容は消えないので、クリックを重ねて複数条件で絞り込めます）。一覧の「部署」欄をクリックした場合は、検索欄ではなく下の「部署で絞り込み」のチェックが入ります。</li>
+        <li>一覧の「科目」「担当」の欄をクリックすると、その値が検索欄に<strong>追加</strong>されます（今の検索内容は消えないので、クリックを重ねて複数条件で絞り込めます）。一覧の「部署」欄をクリックした場合は、検索欄ではなく下の「担当部署で絞り込み」のチェックが入ります。</li>
         <li>年度のプルダウンから、特定の年度の申請だけに絞り込めます。</li>
-        <li id="help-dept-filter"><strong>「部署で絞り込み」</strong>ボタンからは、複数の部署にチェックを入れて、そのいずれかに該当する申請だけに絞り込めます（例：水道課と電気課の両方をチェックすると、どちらかの部署の申請がすべて表示されます）。一覧の「部署」列と同じ担当者部署で絞り込みます（一覧の「部署」欄をクリックしたときも、ここに自動でチェックが入ります）。※各課専用URL（部署固定URL）で開いている場合は、その部署の申請しか表示されないため、このボタンは表示されません（管理者用URLでのみ表示されます）。</li>
+        <li id="help-dept-filter"><strong>「提出部署で絞り込み」「担当部署で絞り込み」</strong>ボタンからは、複数の部署にチェックを入れて、そのいずれかに該当する申請だけに絞り込めます（例：水道課と電気課の両方をチェックすると、どちらかの部署の申請がすべて表示されます）。「提出部署で絞り込み」は申請書の提出部署で、「担当部署で絞り込み」は一覧の「部署」列と同じ担当者部署で絞り込みます（一覧の「部署」欄をクリックしたときは、「担当部署で絞り込み」に自動でチェックが入ります）。両方にチェックを入れると、両方に当てはまる申請だけが出ます。※各課専用URL（部署固定URL）で開いている場合は、その部署の申請しか表示されないため、このボタンは表示されません（管理者用URLでのみ表示されます）。</li>
         <li><strong>「📊 Excelで書出す」</strong>ボタンを押すと、一覧の内容をExcelファイル（.xlsx）に書き出します。左のチェックを入れた申請があればそれだけを、チェックが無いときは今表示している（絞り込み済みの）一覧をすべて書き出します。Edge・Chromeでは保存する場所をたずねられ、選んだ場所に「予想経費申請一覧_日付_時刻」のフォルダができて、その中にExcelと<strong>「PDF」</strong>フォルダ（添付したPDFの写し）が入ります。<strong>前に書き出したフォルダを選ぶと、そのフォルダの中のExcelとPDFを上書きします</strong>（Excelを開いているときは先に閉じてください。今回の一覧に無い古いPDFは残ります）。次に書き出すときは、前に保存したフォルダから選ぶ画面が開きます。場所を選べないブラウザでは、同じ中身がZIPファイルでダウンロードされます（右クリック →「すべて展開」してから使います）。Excelの文字はすべて「Meiryo UI」です。いちばん右の<strong>「PDF」</strong>の列の「開く」を押すと、その申請のPDFが開きます（スタンプ入りのPDFがもう作られていれば、そちらが開きます）。PDFが添付されていない申請は空欄です。
         <li id="help-tab-add">特定の工事・案件だけを常に見られるようにしたい場合は、タブの一番右にある<strong>「＋ タブ増設」</strong>から専用タブを追加できます。</li>
         <li id="help-tab-remove">増設したタブは、タブ名の右にある<strong>「×」</strong>ボタンから削除できます（タブを消しても、そこに含まれていた申請データ自体は削除されません）。</li>
@@ -889,7 +895,7 @@
             <span class="settings-url-name">自由入力用</span>
             <a id="settings-free-url" href="https://marusora8190.github.io/expense-request-system/expense_form.html?mode=free" target="_blank" rel="noopener noreferrer">https://marusora8190.github.io/expense-request-system/expense_form.html?mode=free</a>
           </div>
-          <p class="settings-sub">URLの最後に <span class="settings-code">?dept=部署名</span> を付けると、その部署専用の画面になります（提出部署が固定され、その部署の申請だけが一覧に出ます）。<span class="settings-code">?mode=free</span> を付けると、提出部署は自由に選べますが、管理者用の機能は出ません。どちらの場合も「＋ タブ増設」「部署で絞り込み」（部署専用のみ）「古いデータの整理」「設定」は表示されません。</p>
+          <p class="settings-sub">URLの最後に <span class="settings-code">?dept=部署名</span> を付けると、その部署専用の画面になります（提出部署が固定され、その部署の申請だけが一覧に出ます）。<span class="settings-code">?mode=free</span> を付けると、提出部署は自由に選べますが、管理者用の機能は出ません。どちらの場合も「＋ タブ増設」「提出部署で絞り込み」「担当部署で絞り込み」（部署専用のみ）「古いデータの整理」「設定」は表示されません。</p>
           <h3 class="settings-h3">部署用のURL</h3>
           <div id="settings-dept-urls"><p class="settings-sub">読み込み中…</p></div>
         </div>
@@ -1079,10 +1085,11 @@
             <li>「編集」を開いたあとに「新規申請」タブを押すと、入力欄を空にして新しい申請の画面にします（2026年11月27日〜。前に編集した申請の内容は残りません）。新しい申請を入力している途中で一覧などを見て戻ったときは、入力内容をそのまま残します。</li>
             <li>一覧の右端（🔄の右）の「支払完了」は、④支出申請管理で「完了」になっている申請です（2026年11月28日〜）。④の「支払詳細」で「済」チェックが付いているものだけに出ます（2026年12月1日〜。いちばん新しい年度の行の「済」で決まります。残金が0円になっただけでは出ません）。支払いの記録はあるが、まだ「済」が付いていない申請には、だいだい色の「支払中」が出ます（2026年12月1日〜。④の一覧の「支払い中」と同じ）。「支払完了」「支払中」を押すと、その申請の支払いの記録（支払日・金額・備考、支払合計・残金）をポップアップで見られます（2026年12月2日〜。見るだけで、直すのは④で行います）。④で記録したあとは、一覧を開き直すか「🔄 Update」で映ります。</li>
             <li>一覧の「科目」は、本部営繕費を「本」、教庁営繕費を「教」と1文字で出します。一覧の各行と、右端のボタン（編集・印刷・file・🔄・支払完了）は、上下の余白を少なめにして高さを低くしています（2026年12月3日〜。Excelの書き出しはこれまでどおり）。</li>
-            <li>上のタブの並び（新規申請・申請一覧・印刷・支出申請管理・使い方・設定・🔄 Update・管理者用タブ・＋ タブ増設）と、一覧の上の検索欄・年度・部署で絞り込み・選択を外す・📊 Excelで書出す は、高さを下の一覧の1行と同じくらい（約27px）にそろえています（2026年12月3日〜）。</li>
+            <li>上のタブの並び（新規申請・申請一覧・印刷・支出申請管理・使い方・設定・🔄 Update・管理者用タブ・＋ タブ増設）と、一覧の上の検索欄・年度・提出部署で絞り込み・担当部署で絞り込み・選択を外す・📊 Excelで書出す は、高さを下の一覧の1行と同じくらい（約27px）にそろえています（2026年12月3日〜）。</li>
             <li>「印刷」の画面は、B5横の用紙（257mm×182mm）を薄い方眼紙（10mmおきの線）で出し、その上に申請書を印刷・PDFと同じ位置に置いています（2026年12月7日〜）。用紙をマウスでつかんで動かすと（矢印キーでも0.5mmずつ）、印刷・PDFダウンロードの位置がその分ずれます（上下左右とも40mmまで）。ずらした量はそのパソコンのブラウザーに覚えておき、「元の位置に戻す」で戻せます。データベースは使いません。標準の位置（元の位置）は、2026年12月14日から上へ2mmにしています（最初の位置からの量）。それまでにずらしていたパソコンは、紙の上の位置が変わらないよう、ずらした量を自動で直します。</li>
             <li>「PDFダウンロード」と「印刷」で作るPDFは、申請書の絵を縮めて入れています（2026年12月14日〜。画質・位置はこれまでと同じ）。それまでは1ページで約36MBあり、見積書とまとめると見積書PDFの置き場の上限（1ファイル20MB）を超えて添付できませんでした。</li>
             <li>申請書の「実施の概要」「予備」の点線は、1本ずつ別の細い部品で描いています（2026年12月18日〜。見た目はこれまでと同じ）。それまでの描き方では、PCによって印刷・PDFで点線が下まで繰り返され、縦の線がたくさん並んで見えることがありました。</li>
+            <li>一覧の上の部署の絞り込みは「提出部署で絞り込み」と「担当部署で絞り込み」の2つです（2026年12月18日〜。それまでは担当者部署の「部署で絞り込み」1つ）。両方にチェックを入れると両方に当てはまる申請だけが出ます。検索欄の下のタグは「提出：」「担当：」で見分けます。</li>
             <li>「印刷」の画面の「方眼紙の線を消す」を押すと、用紙の方眼紙の線を消して申請書だけを見られます（2026年12月18日〜。もう一度押すと出ます。パソコン・ブラウザーごとに覚えます）。方眼紙の線は画面だけのもので、印刷・PDFには前から入りません。</li>
             <li>新規申請で「提出部署」を選ぶと、「担当者部署」にも同じ部署名が自動で入ります（2026年12月18日〜）。違うときは手で直せます（手で直したあとは、提出部署を選び直しても上書きしません）。「編集」で開いた申請では自動で変わりません。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
@@ -1786,7 +1793,25 @@ async function saveRequest(){
 
 let cachedList = [];
 let ALL_DEPARTMENTS = []; // 部署の絞り込みドロップダウン用に読み込んだ部署一覧
-let SELECTED_DEPT_FILTERS = new Set(); // 現在チェックされている絞り込み部署
+let SELECTED_DEPT_FILTERS = new Set(); // 現在チェックされている絞り込み部署（担当者部署 assignee_department）
+let SELECTED_SUBMIT_DEPT_FILTERS = new Set(); // 提出部署（department）での絞り込み（2026-12-18〜）
+// 部署の絞り込みは2つ：'submit'＝提出部署、'assignee'＝担当者部署（2026-12-18〜。それまでは担当者部署の1つだけ）
+function deptFilterParts(kind){
+  return kind === 'submit'
+    ? { set: SELECTED_SUBMIT_DEPT_FILTERS, panelId: 'dept-filter-submit-panel', countId: 'dept-filter-submit-count', wrapId: 'dept-filter-submit-wrap', label: '提出' }
+    : { set: SELECTED_DEPT_FILTERS, panelId: 'dept-filter-panel', countId: 'dept-filter-count', wrapId: 'dept-filter-wrap', label: '担当' };
+}
+function updateDeptFilterCount(kind){
+  const p = deptFilterParts(kind);
+  const countEl = document.getElementById(p.countId);
+  if(!countEl) return;
+  if(p.set.size > 0){
+    countEl.textContent = p.set.size;
+    countEl.style.display = 'inline-block';
+  }else{
+    countEl.style.display = 'none';
+  }
+}
 
 // 日本時間での「今日」の日付（YYYY-MM-DD）。
 // new Date().toISOString() は世界の標準時間（日本より9時間遅い）のため、0時〜9時は前の日になってしまう。
@@ -2039,7 +2064,8 @@ function updateSearchStatus(query, count){
   const el = document.getElementById('search-status');
   const keywords = query ? query.split(/[\s　]+/).filter(Boolean) : [];
   const deptFilters = [...SELECTED_DEPT_FILTERS];
-  if(!keywords.length && !deptFilters.length){
+  const submitDeptFilters = [...SELECTED_SUBMIT_DEPT_FILTERS];
+  if(!keywords.length && !deptFilters.length && !submitDeptFilters.length){
     el.style.display = 'none';
     el.innerHTML = '';
     return;
@@ -2048,24 +2074,20 @@ function updateSearchStatus(query, count){
   const keywordChips = keywords.map(kw => `
     <span class="search-chip">${escapeHtml(kw)}<button type="button" class="search-chip-remove" onclick="removeSearchKeyword('${escapeHtml(kw).replace(/'/g,"\\'")}')" aria-label="「${escapeHtml(kw)}」の絞り込みを解除">×</button></span>
   `).join('');
-  const deptChips = deptFilters.map(name => `
-    <span class="search-chip dept-chip">${escapeHtml(name)}<button type="button" class="search-chip-remove" onclick="removeDeptFilter('${escapeHtml(name).replace(/'/g,"\\'")}')" aria-label="「${escapeHtml(name)}」の絞り込みを解除">×</button></span>
-  `).join('');
+  const deptChip = (name, kind) => `
+    <span class="search-chip dept-chip">${deptFilterParts(kind).label}：${escapeHtml(name)}<button type="button" class="search-chip-remove" onclick="removeDeptFilter('${escapeHtml(name).replace(/'/g,"\\'")}','${kind}')" aria-label="「${escapeHtml(name)}」の絞り込みを解除">×</button></span>
+  `;
+  const deptChips = submitDeptFilters.map(n => deptChip(n, 'submit')).join('') + deptFilters.map(n => deptChip(n, 'assignee')).join('');
   el.innerHTML = `${keywordChips}${deptChips}<span class="search-status-count">で絞り込み中（${count}件）</span>`;
 }
 
 // 検索ステータスのタグから部署の絞り込みを解除する(チェックボックスも連動して外す)
-function removeDeptFilter(name){
-  SELECTED_DEPT_FILTERS.delete(name);
-  const cb = document.querySelector(`#dept-filter-panel input[value="${CSS.escape(name)}"]`);
+function removeDeptFilter(name, kind){
+  const p = deptFilterParts(kind);
+  p.set.delete(name);
+  const cb = document.querySelector(`#${p.panelId} input[value="${CSS.escape(name)}"]`);
   if(cb) cb.checked = false;
-  const countEl = document.getElementById('dept-filter-count');
-  if(SELECTED_DEPT_FILTERS.size > 0){
-    countEl.textContent = SELECTED_DEPT_FILTERS.size;
-    countEl.style.display = 'inline-block';
-  }else{
-    countEl.style.display = 'none';
-  }
+  updateDeptFilterCount(kind);
   renderList();
 }
 
@@ -2079,44 +2101,50 @@ function removeSearchKeyword(keyword){
 
 // 部署の絞り込みドロップダウンの中身(チェックボックス一覧)を作る
 function renderDeptFilterOptions(){
-  const panel = document.getElementById('dept-filter-panel');
-  if(!panel) return;
-  panel.innerHTML = ALL_DEPARTMENTS.map(name => `
-    <label>
-      <input type="checkbox" value="${escapeHtml(name)}" ${SELECTED_DEPT_FILTERS.has(name) ? 'checked' : ''} onchange="onDeptFilterChange(this)">
-      ${escapeHtml(name)}
-    </label>
-  `).join('');
+  ['submit','assignee'].forEach(kind => {
+    const p = deptFilterParts(kind);
+    const panel = document.getElementById(p.panelId);
+    if(!panel) return;
+    panel.innerHTML = ALL_DEPARTMENTS.map(name => `
+      <label>
+        <input type="checkbox" value="${escapeHtml(name)}" data-kind="${kind}" ${p.set.has(name) ? 'checked' : ''} onchange="onDeptFilterChange(this)">
+        ${escapeHtml(name)}
+      </label>
+    `).join('');
+  });
 }
 
-function toggleDeptFilter(){
-  const panel = document.getElementById('dept-filter-panel');
+function toggleDeptFilter(kind){
+  kind = kind || 'assignee';
+  const panel = document.getElementById(deptFilterParts(kind).panelId);
   const isOpen = panel.style.display !== 'none';
+  // もう一方のパネルは閉じる
+  const other = document.getElementById(deptFilterParts(kind === 'submit' ? 'assignee' : 'submit').panelId);
+  if(other) other.style.display = 'none';
   panel.style.display = isOpen ? 'none' : 'block';
 }
 
 // パネルの外側をクリックしたら閉じる
 document.addEventListener('click', (e) => {
-  const wrap = document.querySelector('.dept-filter-wrap');
-  const panel = document.getElementById('dept-filter-panel');
-  if(wrap && panel && panel.style.display !== 'none' && !wrap.contains(e.target)){
-    panel.style.display = 'none';
-  }
+  ['submit','assignee'].forEach(kind => {
+    const p = deptFilterParts(kind);
+    const wrap = document.getElementById(p.wrapId);
+    const panel = document.getElementById(p.panelId);
+    if(wrap && panel && panel.style.display !== 'none' && !wrap.contains(e.target)){
+      panel.style.display = 'none';
+    }
+  });
 });
 
 function onDeptFilterChange(checkbox){
+  const kind = checkbox.dataset.kind || 'assignee';
+  const p = deptFilterParts(kind);
   if(checkbox.checked){
-    SELECTED_DEPT_FILTERS.add(checkbox.value);
+    p.set.add(checkbox.value);
   }else{
-    SELECTED_DEPT_FILTERS.delete(checkbox.value);
+    p.set.delete(checkbox.value);
   }
-  const countEl = document.getElementById('dept-filter-count');
-  if(SELECTED_DEPT_FILTERS.size > 0){
-    countEl.textContent = SELECTED_DEPT_FILTERS.size;
-    countEl.style.display = 'inline-block';
-  }else{
-    countEl.style.display = 'none';
-  }
+  updateDeptFilterCount(kind);
   renderList();
 }
 
@@ -2135,6 +2163,9 @@ function getFilteredRows(){
     : cachedList;
   if(yearFilter){
     rows = rows.filter(r => effectiveYear(r) === Number(yearFilter));
+  }
+  if(SELECTED_SUBMIT_DEPT_FILTERS.size > 0){
+    rows = rows.filter(r => SELECTED_SUBMIT_DEPT_FILTERS.has(r.department));
   }
   if(SELECTED_DEPT_FILTERS.size > 0){
     rows = rows.filter(r => SELECTED_DEPT_FILTERS.has(r.assignee_department));
@@ -2526,11 +2557,7 @@ function filterByDept(value){
   if(!value) return;
   SELECTED_DEPT_FILTERS.add(value);
   renderDeptFilterOptions();
-  const countEl = document.getElementById('dept-filter-count');
-  if(SELECTED_DEPT_FILTERS.size > 0){
-    countEl.textContent = SELECTED_DEPT_FILTERS.size;
-    countEl.style.display = 'inline-block';
-  }
+  updateDeptFilterCount('assignee');
   renderList();
 }
 
@@ -3872,8 +3899,7 @@ if(LOCKED_DEPARTMENT){
   document.title = `予想経費申請書（${LOCKED_DEPARTMENT}）`;
   // 部署固定モードでは、そもそも自分の部署の申請しか一覧に出ないため、
   // 「部署で絞り込み」ボタンは不要なので非表示にする
-  const deptFilterWrap = document.querySelector('.dept-filter-wrap');
-  if(deptFilterWrap) deptFilterWrap.style.display = 'none';
+  document.querySelectorAll('.dept-filter-wrap').forEach(w => { w.style.display = 'none'; }); // 提出部署・担当部署の2つとも
   // 使い方の説明からも「部署で絞り込み」の項目を非表示にする
   const helpDeptFilter = document.getElementById('help-dept-filter');
   if(helpDeptFilter) helpDeptFilter.style.display = 'none';
