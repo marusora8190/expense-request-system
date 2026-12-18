@@ -1082,6 +1082,7 @@
             <li>「印刷」の画面は、B5横の用紙（257mm×182mm）を薄い方眼紙（10mmおきの線）で出し、その上に申請書を印刷・PDFと同じ位置に置いています（2026年12月7日〜）。用紙をマウスでつかんで動かすと（矢印キーでも0.5mmずつ）、印刷・PDFダウンロードの位置がその分ずれます（上下左右とも40mmまで）。ずらした量はそのパソコンのブラウザーに覚えておき、「元の位置に戻す」で戻せます。データベースは使いません。標準の位置（元の位置）は、2026年12月14日から上へ2mmにしています（最初の位置からの量）。それまでにずらしていたパソコンは、紙の上の位置が変わらないよう、ずらした量を自動で直します。</li>
             <li>「PDFダウンロード」と「印刷」で作るPDFは、申請書の絵を縮めて入れています（2026年12月14日〜。画質・位置はこれまでと同じ）。それまでは1ページで約36MBあり、見積書とまとめると見積書PDFの置き場の上限（1ファイル20MB）を超えて添付できませんでした。</li>
             <li>申請書の「実施の概要」「予備」の点線は、1本ずつ別の細い部品で描いています（2026年12月18日〜。見た目はこれまでと同じ）。それまでの描き方では、PCによって印刷・PDFで点線が下まで繰り返され、縦の線がたくさん並んで見えることがありました。</li>
+            <li>新規申請で「提出部署」を選ぶと、「担当者部署」にも同じ部署名が自動で入ります（2026年12月18日〜）。違うときは手で直せます（手で直したあとは、提出部署を選び直しても上書きしません）。「編集」で開いた申請では自動で変わりません。</li>
             <li>データベース（Supabase）は、②④⑤⑥と同じ「スパーベース」プロジェクトを共用しています。</li>
           </ul>
         </div>
@@ -1560,6 +1561,7 @@ function resetForm(){
     document.getElementById(id).value = '';
   });
   document.getElementById('f-department').value = LOCKED_DEPARTMENT || '';
+  document.getElementById('f-assignee-department').dataset.autoDept = '';
   document.getElementById('f-estimate').checked = false;
   document.getElementById('f-backup-pdf').checked = false;
   document.getElementById('f-pdf-file').value = '';
@@ -1576,8 +1578,22 @@ function resetForm(){
   document.getElementById('form-mode-title').textContent = '新規申請';
   document.getElementById('save-btn').textContent = '保存する';
   document.getElementById('delete-btn').style.display = 'none';
+  syncAssigneeDeptFromDept(); // 部署用URLでは、担当者部署にも同じ部署を入れておく
   updateEditPreview();
   suggestNextPdfNo();
+}
+
+// 新規入力では、「提出部署」を選ぶと「担当者部署」にも同じ部署名を自動で入れる（2026-12-18〜）。
+// 担当者部署が空か、前に自動で入れたままのときだけ入れる（手で直したときは上書きしない）。
+// 「編集」で開いた申請では何もしない。
+function syncAssigneeDeptFromDept(){
+  if(editingId) return;
+  const a = document.getElementById('f-assignee-department');
+  const d = document.getElementById('f-department').value || '';
+  const auto = a.dataset.autoDept || '';
+  if(a.value !== '' && a.value !== auto) return;
+  a.value = d;
+  a.dataset.autoDept = d;
 }
 
 async function loadOptions(){
@@ -1588,6 +1604,7 @@ async function loadOptions(){
       dSel.value = LOCKED_DEPARTMENT;
       dSel.disabled = true;
       dSel.classList.add('locked-field');
+      syncAssigneeDeptFromDept();
 
       const deps = await sb('departments?select=name&order=sort_order.asc');
       document.getElementById('assignee-department-list').innerHTML = deps.map(d=>`<option value="${d.name}"></option>`).join('');
@@ -3860,6 +3877,7 @@ document.getElementById('f-department').addEventListener('change', ()=>{
   // 提出部署によってPDF No.の部署コードが変わるため、選択が変わったら再計算する
   // (管理者用URL・自由入力URLなど、提出部署を都度選ぶ場合に必要)
   suggestNextPdfNo();
+  syncAssigneeDeptFromDept(); // 新規では担当者部署にも同じ部署名を入れる（2026-12-18〜）
 });
 document.getElementById('f-created-date').addEventListener('change', ()=>{
   // 作成日によって年度が変わる可能性があるため、変更されたら再計算する
